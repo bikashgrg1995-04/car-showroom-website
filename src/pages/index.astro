@@ -45,8 +45,8 @@ const stats = car ? [
 ] : [];
 const tools = [['rotate', 'Rotate', I.rotate], ['zoom', 'Zoom', I.zoom], ['spots', 'Hotspots', I.target], ['full', 'Fullscreen', I.full], ['reset', 'Reset', I.reset]];
 // label, x/y on the home photo, zone, x/y on the full screen car photo (all in %)
-const spots = [['Front Grille', 35.3, 48, 'front', 21, 43], ['Wheels', 53.6, 61, 'wheels', 58.2, 71], ['Cabin', 62.5, 38, 'interior', 69, 18]];
-// Full screen shows a car-only crop; an R2 hero image is used as it is.
+const spots = [['Front Grille', 35.3, 48, 'front', 21, 45], ['Wheels', 53.6, 61, 'wheels', 58.2, 72], ['Cabin', 62.5, 38, 'interior', 69, 21]];
+// Full screen shows a cut-out of the car without background; an R2 hero image is used as it is.
 const fullPhoto = img(car?.hero_key) || '/hero/car-full.webp';
 // Hotspot positions on the side-panel diagram, in %.
 const pins: Record<string, [number, number]> = { front: [14, 61], side: [71, 50], rear: [93, 43], wheels: [41, 76], interior: [62, 34], roof: [62, 14], engine: [26, 46] };
