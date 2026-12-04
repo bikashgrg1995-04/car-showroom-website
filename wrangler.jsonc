@@ -6,19 +6,19 @@
   "assets": { "binding": "ASSETS", "directory": "./dist" },
   "observability": { "enabled": true },
 
-  // 1) npx wrangler d1 create showroom-db   -> paste the database_id below
   "d1_databases": [
-    { "binding": "DB", "database_name": "showroom-db", "database_id": "REPLACE_WITH_YOUR_D1_ID", "migrations_dir": "migrations" }
+    {
+      "binding": "DB",
+      "database_name": "showroom-db",
+      "database_id": "84644fa6-5870-44a0-b05e-b589dcb116a9",
+      "migrations_dir": "migrations"
+    }
   ],
 
-  // 2) npx wrangler r2 bucket create showroom-images
-  "r2_buckets": [
-    { "binding": "IMAGES", "bucket_name": "showroom-images" }
-  ],
+  // R2 pachi thapne:
+  // "r2_buckets": [{ "binding": "IMAGES", "bucket_name": "showroom-images" }],
 
   "vars": {
-    // set "true" only if Image Transformations is enabled on your Cloudflare zone (custom domain)
     "IMAGE_TRANSFORM": "false"
   }
-  // Secret (not here): npx wrangler secret put ADMIN_PASSWORD
 }
