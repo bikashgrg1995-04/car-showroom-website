@@ -15,7 +15,7 @@ const rows: [string,(c:any)=>string][] = [['Year',c=>val(c.year)],['Category',c=
       <button class="btn red" type="submit">Compare →</button>
     </form>
     {picked.length < 2 ? <p class="muted">Choose at least two vehicles.</p> :
-    <div class="glass scroll-x"><table class="tbl"><thead><tr><th></th>{picked.map(c=><th style="width:30%"><div class="ar169" style="margin-bottom:10px"><Img k={c.card_key||c.hero_key} alt={c.name} w={600} /></div><span style="color:#fff;font-size:1rem;letter-spacing:0;text-transform:none">{c.brand_name} {c.name}</span></th>)}</tr></thead>
+    <div class="glass scroll-x"><table class="tbl"><thead><tr><th></th>{picked.map(c=><th style="width:30%"><div class="ar169" style="margin-bottom:10px"><Img k={c.card_key||c.hero_key} alt={c.name} w={600} /></div><span style="color:var(--fg);font-size:1rem;letter-spacing:0;text-transform:none">{c.brand_name} {c.name}</span></th>)}</tr></thead>
     <tbody>{rows.map(([l,f])=><tr><td class="muted">{l}</td>{picked.map(c=><td>{f(c)}</td>)}</tr>)}</tbody></table></div>}
   </section>
 </Base>

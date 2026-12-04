@@ -14,7 +14,7 @@ const model = car?.model_key ? img(car.model_key) : null;
       <div class="pills">{cars.map((c:any)=><a class={`pill ${c.slug===car?.slug?'on':''}`} href={`/3d-explorer?car=${c.slug}`}>{c.name}</a>)}</div></div>
     <div class="glass" style="overflow:hidden;aspect-ratio:16/8;position:relative">
       {model
-        ? <model-viewer src={model} camera-controls auto-rotate shadow-intensity="1" style="width:100%;height:100%;background:#000" alt={`3D model of ${car.name}`}></model-viewer>
+        ? <model-viewer src={model} camera-controls auto-rotate shadow-intensity="1" style="width:100%;height:100%;background:var(--bg)" alt={`3D model of ${car.name}`}></model-viewer>
         : <><Img k={car?.hero_key} alt={car?.name} w={1800} cls="cover" /><div class="glass dark pad" style="position:absolute;left:24px;bottom:24px;max-width:360px"><b>3D model not uploaded yet</b><p class="muted" style="font-size:.85rem;margin-top:6px">Upload a .glb file to the R2 bucket and set <code>cars.model_key</code> for this vehicle to enable interactive 3D.</p></div></>}
     </div>
   </section>

@@ -15,7 +15,7 @@ const icons: Record<string,string> = {
 <section class="hero" style="min-height:380px">
   <div class="bg"><Img k={car.hero_key} alt={`${car.brand_name} ${car.name}`} w={1800} eager={true} /></div>
   <div class="wrap">
-    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a>›<a href="/cars">Cars</a>›<span style="color:#fff">{car.name}</span></nav>
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a>›<a href="/cars">Cars</a>›<span style="color:var(--fg)">{car.name}</span></nav>
     {car.category && <span class="tag">Legendary {car.category}</span>}
     <h1 style="margin-top:14px">{car.name}</h1>
     <p class="sub">{car.tagline || `${car.brand_name} ${car.name} ${car.year ?? ''}`}</p>
