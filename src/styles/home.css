@@ -108,7 +108,7 @@ body.home .ftr{display:none}
   body.home .nav a.on{color:var(--red)}
   body.home .search{display:flex;width:calc(var(--u)*215);height:calc(var(--u)*43);padding:0 calc(var(--u)*16)}
   body.home .search input{font-size:calc(var(--u)*14)}
-  body.home .theme{margin:0;width:calc(var(--u)*43);height:calc(var(--u)*43);flex-basis:calc(var(--u)*43)}
+  body.home .theme{--h:calc(var(--u)*40);margin:0}
   body.home .hdr .btn.red{display:inline-flex;height:calc(var(--u)*43);padding:0 calc(var(--u)*22);font-size:calc(var(--u)*14)}
   body.home .burger{display:none}
 }

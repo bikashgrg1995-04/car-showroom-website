@@ -26,9 +26,12 @@ const site = s.site_name || 'Your Showroom';
   <slot />
   <Footer site={site} tagline={s.tagline} />
   <script is:inline>
-    document.querySelector('.theme')?.addEventListener('click',()=>{
+    const sw=document.querySelector('.theme');
+    sw?.setAttribute('aria-checked',String(document.documentElement.dataset.theme==='dark'));
+    sw?.addEventListener('click',()=>{
       const r=document.documentElement, t=r.dataset.theme==='light'?'dark':'light';
       r.dataset.theme=t;
+      sw.setAttribute('aria-checked',String(t==='dark'));
       document.querySelector('meta[name="theme-color"]').content=t==='light'?'#EDEEF1':'#050506';
       try{localStorage.setItem('theme',t)}catch(e){}
     });
