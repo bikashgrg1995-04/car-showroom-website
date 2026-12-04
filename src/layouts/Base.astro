@@ -21,7 +21,7 @@ const site = s.site_name || 'Your Showroom';
     document.documentElement.dataset.theme=t==='light'?'light':'dark';})();
   </script>
 </head>
-<body>
+<body class={active === 'home' ? 'home' : undefined}>
   <Header site={site} active={active} logo={s.logo_key} />
   <slot />
   <Footer site={site} tagline={s.tagline} />

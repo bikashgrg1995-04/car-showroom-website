@@ -37,90 +37,96 @@ const I: Record<string, string> = {
 };
 const tabIcon: Record<string, string> = { Exterior: I.car, Interior: I.seat, Technology: I.chip };
 const rail = [['Home', '/', I.home], ['Cars', '/cars', I.car], ['Compare', '/compare', I.compare], ['Offers', '/offers', I.offer], ['About', '/about', I.info], ['Contact', '/contact', I.phone]];
+// "3.5L V6 Hybrid" -> big "3.5L", small "V6 Hybrid"
+const pair = (v: unknown, label: string) => { const [first, ...rest] = String(val(v)).split(' '); return [first, rest.join(' ') || label]; };
 const stats = car ? [
-  [I.engine, val(car.engine), 'Engine'], [I.bolt, val(car.power), 'Power'],
-  [I.gear, val(car.transmission || car.drivetrain), car.transmission ? 'Transmission' : 'Drivetrain'], [I.fuel, val(car.efficiency), 'Efficiency'],
+  [I.engine, ...pair(car.engine, 'Engine')], [I.bolt, val(car.power), 'Power'],
+  [I.gear, ...pair(car.transmission || car.drivetrain, car.transmission ? 'Transmission' : 'Drivetrain')], [I.fuel, val(car.efficiency), 'Efficiency'],
 ] : [];
 const tools = [['rotate', 'Rotate', I.rotate], ['zoom', 'Zoom', I.zoom], ['spots', 'Hotspots', I.target], ['full', 'Fullscreen', I.full], ['reset', 'Reset', I.reset]];
-const spots = [['Front', 32, 60, 'front'], ['Wheels', 66, 72, 'wheels'], ['Cabin', 62, 42, 'interior']];
+const spots = [['Front Grille', 33, 62, 'front'], ['Wheels', 63, 70, 'wheels'], ['Cabin', 62, 42, 'interior']];
+// Hotspot positions on the side-panel diagram, in %.
+const pins: Record<string, [number, number]> = { front: [14, 61], side: [71, 50], rear: [93, 43], wheels: [41, 76], interior: [62, 34], roof: [62, 14], engine: [26, 46] };
 const slug = car?.slug;
 const strip = [
-  [I.engine, 'Engine &', 'Performance', 'specifications'], [I.shield, 'Safety', 'Systems', 'safety'],
-  [I.wifi, 'Car', 'Technology', 'features'], [I.gem, 'Interior', 'Gallery', 'gallery'],
+  [I.engine, 'Advanced', 'Hybrid Engine', 'specifications'], [I.shield, 'Toyota Safety', 'Sense™', 'safety'],
+  [I.wifi, 'Connected', 'Car Technology', 'features'], [I.gem, 'Premium', 'Interior', 'gallery'],
 ];
 ---
 <Base title="Home" active="home">
   {!car ? <section class="wrap sec"><div class="glass pad">No vehicles published yet.</div></section> : (
   <section class="dash">
-    <div class="wrap dash-main">
-      <nav class="rail glass" aria-label="Quick links">
-        {rail.map(([l, h, d], i) => <a href={h} class={i === 0 ? 'on' : ''} aria-label={l} title={l}><svg viewBox="0 0 24 24"><path d={d} /></svg></a>)}
-      </nav>
-
-      <div class="info glass panel">
-        <span class="eyebrow">{car.category ? `Legendary ${car.category}` : 'Featured'}</span>
-        <h1>{car.brand_name} {car.name}</h1>
-        <p class="tagline">{car.tagline || ''}</p>
-        <div class="specs">
-          {stats.map(([d, v, l]) => <div class="spec"><svg viewBox="0 0 24 24"><path d={d} /></svg><div class="stat"><b>{v}</b><span>{l}</span></div></div>)}
-        </div>
-        <a class="btn red" href={`/3d-explorer?car=${slug}`}>▷ Explore in 3D ›</a>
-        <a class="btn" href={`/cars/${slug}`}>View Details ›</a>
+    <div class="stage" id="stage">
+      <div class="view" id="view">
+        <img id="photo" src={photo} alt={`${car.brand_name} ${car.name}`} />
+        <div class="fallback" hidden><CarDiagram zone="front" /></div>
+        {spots.map(([l, x, y, z]) => <a class="spot" style={`left:${x}%;top:${y}%`} href={`/cars/${slug}/features`} data-zone={z}><i></i><span>{l}</span></a>)}
       </div>
 
-      <div class="stage" id="stage">
-        <div class="view" id="view">
-          <img id="photo" src={photo} alt={`${car.brand_name} ${car.name}`} />
-          <div class="fallback" hidden><CarDiagram zone="front" /></div>
-          {spots.map(([l, x, y, z]) => <a class="spot" style={`left:${x}%;top:${y}%`} href={`/cars/${slug}/features`} data-zone={z}><i></i><span>{l}</span></a>)}
-        </div>
-        <div class="floor" aria-hidden="true"></div>
-        <div class="tools glass" role="toolbar" aria-label="View controls">
-          {tools.map(([k, l, d]) => <button type="button" data-tool={k} aria-label={l}><svg viewBox="0 0 24 24"><path d={d} /></svg><span>{l}</span></button>)}
-        </div>
+      <div class="tools glass" role="toolbar" aria-label="View controls">
+        {tools.map(([k, l, d]) => <button type="button" data-tool={k} aria-label={l}><svg viewBox="0 0 24 24"><path d={d} /></svg><span>{l}</span></button>)}
       </div>
+    </div>
 
-      <aside class="side glass panel">
-        <div class="stabs" role="tablist">
-          {groups.map((g, i) => <button type="button" role="tab" class={i === 0 ? 'on' : ''} aria-selected={i === 0 ? 'true' : 'false'} data-tab={g.name}><svg viewBox="0 0 24 24"><path d={tabIcon[g.name]} /></svg>{g.name}</button>)}
-        </div>
-        {groups.map((g, i) => (
-          <div class="group" data-group={g.name} hidden={i !== 0}>
-            <div class="mini"><CarDiagram zone={g.items[0]?.zone || 'front'} /></div>
-            {g.items.length === 0 && <p class="muted empty">No features added yet.</p>}
+    <nav class="rail glass" aria-label="Quick links">
+      {rail.map(([l, h, d], i) => <a href={h} class={i === 0 ? 'on' : ''} aria-label={l} title={l}><svg viewBox="0 0 24 24"><path d={d} /></svg></a>)}
+    </nav>
+
+    <div class="info glass">
+      <span class="kicker">{car.category ? `Legendary ${car.category}` : 'Featured'}</span>
+      <h1>{car.brand_name} {car.name}</h1>
+      <p class="tagline">{car.tagline || ''}</p>
+      <div class="specs">
+        {stats.map(([d, v, l]) => <div class="spec"><svg viewBox="0 0 24 24"><path d={d} /></svg><div><b>{v}</b><span>{l}</span></div></div>)}
+      </div>
+      <a class="cta red" href={`/3d-explorer?car=${slug}`}><span>▷</span>Explore in 3D<em>›</em></a>
+      <a class="cta" href={`/cars/${slug}`}><span>▷</span>View Details<em>›</em></a>
+    </div>
+
+    <aside class="side glass">
+      <div class="stabs" role="tablist">
+        {groups.map((g, i) => <button type="button" role="tab" class={i === 0 ? 'on' : ''} aria-selected={i === 0 ? 'true' : 'false'} data-tab={g.name}><svg viewBox="0 0 24 24"><path d={tabIcon[g.name]} /></svg>{g.name}</button>)}
+      </div>
+      {groups.map((g, i) => (
+        <div class="group" data-group={g.name} hidden={i !== 0}>
+          <div class="mini">
+            <img src="/hero/diagram.webp" alt="" />
+            {g.items.map((f: any, n: number) => { const [px, y] = pins[f.zone] || pins.front; const x = px + 11 * g.items.slice(0, n).filter((o: any) => o.zone === f.zone).length; return (
+              <button type="button" class={`pin ${n === 0 ? 'on' : ''}`} style={`left:${x}%;top:${y}%`} data-go={n} aria-label={f.name}><i></i><span>{f.name}</span></button>); })}
+          </div>
+          <div class="slider">
+            {g.items.length === 0 && <article class="feat"><p>No features added yet.</p></article>}
             {g.items.map((f: any, n: number) => (
-              <article class="feat" data-zone={f.zone} hidden={n !== 0}>
-                <div class="thumb"><Img k={f.image_key} alt={f.name} w={300} /></div>
-                <div>
+              <article class="feat" hidden={n !== 0}>
+                <div class="thumb">{f.image_key || f.zone !== 'front' ? <Img k={f.image_key} alt={f.name} w={300} /> : <img src="/hero/grille.webp" alt="" />}</div>
+                <div class="txt">
                   <h3>{f.name}</h3>
-                  {!f.verified && <span class="sample">Sample</span>}
-                  <p class="muted">{f.description || 'Details coming soon.'}</p>
+                  <p>{f.description || 'Details coming soon.'}</p>
                   <a href={`/cars/${slug}/features`}>Learn More →</a>
+                  {!f.verified && <small class="sample">Sample</small>}
                 </div>
               </article>
             ))}
-            {g.items.length > 1 && <div class="pager"><button type="button" data-step="-1" aria-label="Previous feature">‹</button><span class="count">1 / {g.items.length}</span><button type="button" data-step="1" aria-label="Next feature">›</button></div>}
+            {g.items.length > 1 && <><button type="button" class="arrow prev" data-step="-1" aria-label="Previous feature">‹</button><button type="button" class="arrow next" data-step="1" aria-label="Next feature">›</button></>}
           </div>
-        ))}
-        <div class="modes">
-          <button type="button" class="on" data-mode="normal">Normal View</button>
-          <button type="button" data-mode="all">All Parts</button>
         </div>
-      </aside>
-    </div>
-
-    <div class="wrap">
-      <div class="strip glass">
-        <div class="lead">
-          <h2>Drive the <em>Future</em></h2>
-          <p class="muted">Innovative. Powerful. Reliable.</p>
-          <a href="/cars">Discover More →</a>
-        </div>
-        <div class="perks">
-          {strip.map(([d, a, b, tab]) => <a href={`/cars/${slug}/${tab}`}><svg viewBox="0 0 24 24"><path d={d} /></svg><span>{a}<br />{b}</span></a>)}
-        </div>
-        <img class="rear" src="/hero/rear.webp" alt="" />
+      ))}
+      <div class="modes">
+        <button type="button" class="on" data-mode="normal"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9" /></svg>Normal View</button>
+        <button type="button" data-mode="all"><svg viewBox="0 0 24 24"><path d="M12 9a3 3 0 100 6 3 3 0 000-6zM12 2v4M12 18v4M2 12h4M18 12h4M5 5l2.500 2.500M16.500 16.500L19 19M19 5l-2.500 2.500M7.500 16.500L5 19" /></svg>Exploded View</button>
       </div>
+    </aside>
+
+    <div class="strip">
+      <div class="lead">
+        <h2>Drive the <em>Future</em></h2>
+        <p>Innovative. Powerful. Reliable.</p>
+        <a href="/cars">Discover More →</a>
+      </div>
+      <div class="perks">
+        {strip.map(([d, a, b, tab]) => <a href={`/cars/${slug}/${tab}`}><svg viewBox="0 0 24 24"><path d={d} /></svg><span>{a}<br />{b}</span></a>)}
+      </div>
+      <img class="rear" src="/hero/rear.webp" alt="" />
     </div>
   </section>
   )}
@@ -152,25 +158,24 @@ const strip = [
     ['pointerup', 'pointercancel'].forEach((n) => view.addEventListener(n, () => drag = null));
 
     const side = document.querySelector('.side');
-    const mark = (group, zone) => group.querySelectorAll('[data-zone].ring,[data-zone].hot').forEach((c) => c.classList.toggle('on', side.classList.contains('all') ? c.classList.contains('hot') : c.dataset.zone === zone));
-    const current = (group) => group.querySelector('.feat:not([hidden])')?.dataset.zone || 'front';
+    const show = (g, i) => {
+      const list = [...g.querySelectorAll('.feat')];
+      i = (i + list.length) % list.length;
+      list.forEach((f, n) => f.hidden = n !== i);
+      g.querySelectorAll('.pin').forEach((p, n) => p.classList.toggle('on', n === i));
+    };
     side.addEventListener('click', (e) => {
-      const tab = e.target.closest('[data-tab]'), step = e.target.closest('[data-step]'), mode = e.target.closest('[data-mode]');
+      const tab = e.target.closest('[data-tab]'), step = e.target.closest('[data-step]'), go = e.target.closest('[data-go]'), mode = e.target.closest('[data-mode]');
       if (tab) {
-        side.querySelectorAll('[data-tab]').forEach((t) => { t.classList.toggle('on', t === tab); t.setAttribute('aria-selected', t === tab); });
+        side.querySelectorAll('[data-tab]').forEach((x) => { x.classList.toggle('on', x === tab); x.setAttribute('aria-selected', x === tab); });
         side.querySelectorAll('.group').forEach((g) => g.hidden = g.dataset.group !== tab.dataset.tab);
       }
-      if (step) {
-        const g = step.closest('.group'), list = [...g.querySelectorAll('.feat')];
-        const i = (list.findIndex((f) => !f.hidden) + Number(step.dataset.step) + list.length) % list.length;
-        list.forEach((f, n) => f.hidden = n !== i);
-        g.querySelector('.count').textContent = `${i + 1} / ${list.length}`;
-      }
+      if (step) { const g = step.closest('.group'); show(g, [...g.querySelectorAll('.feat')].findIndex((f) => !f.hidden) + Number(step.dataset.step)); }
+      if (go) show(go.closest('.group'), Number(go.dataset.go));
       if (mode) {
         side.classList.toggle('all', mode.dataset.mode === 'all');
         side.querySelectorAll('[data-mode]').forEach((m) => m.classList.toggle('on', m === mode));
       }
-      side.querySelectorAll('.group').forEach((g) => mark(g, current(g)));
     });
   })();
   </script>
