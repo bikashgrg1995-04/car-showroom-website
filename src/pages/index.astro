@@ -44,7 +44,10 @@ const stats = car ? [
   [I.gear, ...pair(car.transmission || car.drivetrain, car.transmission ? 'Transmission' : 'Drivetrain')], [I.fuel, val(car.efficiency), 'Efficiency'],
 ] : [];
 const tools = [['rotate', 'Rotate', I.rotate], ['zoom', 'Zoom', I.zoom], ['spots', 'Hotspots', I.target], ['full', 'Fullscreen', I.full], ['reset', 'Reset', I.reset]];
-const spots = [['Front Grille', 33, 62, 'front'], ['Wheels', 63, 70, 'wheels'], ['Cabin', 62, 42, 'interior']];
+// label, x/y on the home photo, zone, x/y on the full screen car photo (all in %)
+const spots = [['Front Grille', 33, 62, 'front', 19, 73], ['Wheels', 63, 70, 'wheels', 76, 92], ['Cabin', 62, 42, 'interior', 74, 27]];
+// Full screen shows a car-only crop; an R2 hero image is used as it is.
+const fullPhoto = img(car?.hero_key) || '/hero/car-full.webp';
 // Hotspot positions on the side-panel diagram, in %.
 const pins: Record<string, [number, number]> = { front: [14, 61], side: [71, 50], rear: [93, 43], wheels: [41, 76], interior: [62, 34], roof: [62, 14], engine: [26, 46] };
 const slug = car?.slug;
@@ -58,9 +61,10 @@ const strip = [
   <section class="dash">
     <div class="stage" id="stage">
       <div class="view" id="view">
-        <img id="photo" src={photo} alt={`${car.brand_name} ${car.name}`} />
+        <img id="photo" class="wide" src={photo} alt={`${car.brand_name} ${car.name}`} />
+        <img class="solo" src={fullPhoto} alt={`${car.brand_name} ${car.name}`} />
         <div class="fallback" hidden><CarDiagram zone="front" /></div>
-        {spots.map(([l, x, y, z]) => <a class="spot" style={`left:${x}%;top:${y}%`} href={`/cars/${slug}/features`} data-zone={z}><i></i><span>{l}</span></a>)}
+        {spots.map(([l, x, y, z, fx, fy]) => <a class="spot" style={`--x:${x}%;--y:${y}%;--fx:${fx}%;--fy:${fy}%`} href={`/cars/${slug}/features`} data-zone={z}><i></i><span>{l}</span></a>)}
       </div>
 
       <div class="tools glass" role="toolbar" aria-label="View controls">
@@ -152,6 +156,12 @@ const strip = [
       if (k === 'full') document.fullscreenElement ? document.exitFullscreen() : stage.requestFullscreen?.();
       if (k === 'reset') { zoom = 1; angle = 0; stage.classList.remove('rotating', 'spots'); ['rotate', 'zoom', 'spots'].forEach((n) => btn(n).classList.remove('on')); }
       apply();
+    });
+    document.addEventListener('fullscreenchange', () => {
+      zoom = 1; angle = 0; btn('zoom').classList.remove('on'); apply();
+      const on = document.fullscreenElement === stage;
+      btn('full').classList.toggle('on', on);
+      btn('full').querySelector('span').textContent = on ? 'Exit' : 'Fullscreen';
     });
     view.addEventListener('pointerdown', (e) => { if (stage.classList.contains('rotating') && !e.target.closest('a')) { drag = e.clientX - angle * 8; view.setPointerCapture(e.pointerId); } });
     view.addEventListener('pointermove', (e) => { if (drag !== null) { angle = Math.max(-22, Math.min(22, (e.clientX - drag) / 8)); apply(); } });
