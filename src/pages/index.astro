@@ -270,26 +270,48 @@ const strip = [
       explodeTo(on ? 1 : 0);
     };
     // Hotspot info card
-    const closePop = () => {
+    const FOCUS = 1.9;
+    let before = null; // view position to return to after looking at a part
+    // restore=false when the visitor takes over (drag, wheel) or the view is being reset anyway
+    const closePop = (restore = true) => {
       stage.querySelectorAll('.pop').forEach((p) => p.hidden = true);
       stage.querySelectorAll('.spot.active').forEach((s) => s.classList.remove('active'));
+      if (before && restore) { ({ zoom, x, y } = before); apply(); }
+      if (restore) before = null;
+      else { before = null; stage.classList.remove('focus'); }
     };
-    // Opens the info card beside the feature's hotspot, or in the middle when it has none on screen
+    // Glides the camera to a hotspot and returns where that spot will end up inside the stage
+    const focusOn = (spot) => {
+      const layer = spot.parentElement, shift = getComputedStyle(layer).transform;
+      const s = shift === 'none' ? 1 : new DOMMatrix(shift).a;
+      const ox = (spot.offsetLeft - layer.offsetWidth / 2) * s, oy = (spot.offsetTop - layer.offsetHeight / 2) * s;
+      const cx = view.offsetLeft + view.offsetWidth / 2, cy = view.offsetTop + view.offsetHeight / 2;
+      const next = Math.max(FOCUS, before.zoom);
+      const wide = window.innerWidth > 900;
+      const tx = cx - (wide ? Math.min(150, stage.clientWidth * .1) : 0), ty = cy;
+      stage.classList.add('focus');
+      zoom = next; x = tx - cx - ox * next; y = ty - cy - oy * next; apply();
+      return { x: cx + x + ox * next, y: cy + y + oy * next };
+    };
+    // Zooms to the feature's hotspot, then shows its info card beside it.
+    // Features without a hotspot on screen get the card in the middle.
     const openPop = (key) => {
-      closePop();
       const pop = stage.querySelector(`[data-pop="${key}"]`); if (!pop) return;
       const spot = stage.querySelector(`.spot[data-key="${key}"]`);
+      const onScreen = !!spot?.getClientRects().length;
+      const saved = before ?? { zoom, x, y };
+      closePop(false);
+      before = saved;
+      let at = null;
+      if (onScreen) { spot.classList.add('active'); at = focusOn(spot); }
+      else { ({ zoom, x, y } = saved); apply(); before = null; }
       pop.hidden = false;
-      const s = stage.getBoundingClientRect(), r = spot?.getBoundingClientRect();
-      let left = (s.width - pop.offsetWidth) / 2, top = (s.height - pop.offsetHeight) / 2;
-      if (r?.width) {
-        spot.classList.add('active');
-        const cx = r.left - s.left + r.width / 2, cy = r.top - s.top + r.height / 2;
-        left = cx + 26 + pop.offsetWidth > s.width - 12 ? cx - 26 - pop.offsetWidth : cx + 26;
-        top = cy - pop.offsetHeight / 2;
-      }
-      pop.style.left = clamp(left, 12, Math.max(12, s.width - pop.offsetWidth - 12)) + 'px';
-      pop.style.top = clamp(top, 12, Math.max(12, s.height - pop.offsetHeight - 90)) + 'px';
+      const w = stage.clientWidth, h = stage.clientHeight;
+      let left = (w - pop.offsetWidth) / 2, top = (h - pop.offsetHeight) / 2;
+      if (at) { left = at.x + 44; top = at.y - pop.offsetHeight / 2; }
+      pop.style.left = clamp(left, 12, Math.max(12, w - pop.offsetWidth - 12)) + 'px';
+      pop.style.top = clamp(top, 12, Math.max(12, h - pop.offsetHeight - 90)) + 'px';
+      pop.classList.toggle('after-zoom', !!at);
     };
     const setSpots = (on) => { stage.classList.toggle('spots', on); btn('spots').classList.toggle('on', on); if (!on) closePop(); };
     stage.addEventListener('click', (e) => {
@@ -309,9 +331,9 @@ const strip = [
       else if (pin && e.isTrusted) openPop(`${pin.closest('.group').dataset.group}-${pin.dataset.go}`);
       else if (e.isTrusted) closePop();
     });
-    window.addEventListener('resize', closePop);
+    window.addEventListener('resize', () => { if (before) { closePop(false); reset(); } else closePop(false); });
     const setRotate = (on) => {
-      closePop();
+      closePop(false);
       if (!on && viewer) {
         cancelAnimationFrame(anim);
         exploded = false; openedByExplode = false; amount = 0; markMode();
@@ -338,7 +360,7 @@ const strip = [
     });
 
     document.addEventListener('fullscreenchange', () => {
-      pointers.clear(); closePop(); if (!is3d()) reset();
+      pointers.clear(); closePop(false); if (!is3d()) reset();
       btn('full').classList.toggle('on', isFull());
       btn('full').querySelector('span').textContent = isFull() ? 'Exit' : 'Fullscreen';
     });
@@ -346,13 +368,14 @@ const strip = [
     // Full screen: mouse wheel zooms
     stage.addEventListener('wheel', (e) => {
       if (!isFull() || is3d()) return;
-      e.preventDefault(); closePop();
+      e.preventDefault(); closePop(false);
       zoomAt(zoom * Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0015)), e.clientX, e.clientY);
     }, { passive: false });
 
     // Drag moves the car (rotates it when Rotate is on); two fingers pinch to zoom
     stage.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 || e.target.closest('a, button, .tools, .pop') || !isFull() || is3d()) return;
+      stage.classList.remove('focus');
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       stage.setPointerCapture(e.pointerId);
       stage.classList.add('dragging');
@@ -360,7 +383,7 @@ const strip = [
     stage.addEventListener('pointermove', (e) => {
       const last = pointers.get(e.pointerId); if (!last) return;
       const now = { x: e.clientX, y: e.clientY };
-      closePop();
+      closePop(false);
       const other = [...pointers].find(([id]) => id !== e.pointerId)?.[1];
       pointers.set(e.pointerId, now);
       if (other) {

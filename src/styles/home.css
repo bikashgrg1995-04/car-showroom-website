@@ -26,6 +26,17 @@ body.home .ftr{display:none}
 .pop{position:absolute;z-index:6;width:270px;max-width:calc(100% - 24px);padding:16px 18px;text-align:left}
 .pop small{font-size:.65rem;letter-spacing:.16em;text-transform:uppercase;color:var(--red);font-weight:700}
 .pop[hidden]{display:none}
+/* camera glide to a hotspot, then the card slides in */
+.stage.focus .view{transition:transform .85s cubic-bezier(.65,0,.2,1)}
+.pop{animation:pop-in .4s cubic-bezier(.2,.8,.2,1) both}
+.pop.after-zoom{animation-delay:.6s}
+.pop.after-zoom::before{content:"";position:absolute;right:100%;top:50%;width:26px;height:2px;background:var(--red);transform-origin:right;animation:line-in .3s .9s both}
+.pop.after-zoom{overflow:visible}
+.spot.active i{animation:found 1.2s .7s infinite}
+@keyframes pop-in{from{opacity:0;transform:translateX(24px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes line-in{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes found{0%{box-shadow:0 0 0 0 rgba(229,9,20,.85)}100%{box-shadow:0 0 0 26px rgba(229,9,20,0)}}
+@media (prefers-reduced-motion:reduce){.stage.focus .view,.pop,.pop.after-zoom::before,.spot.active i{transition:none;animation:none}}
 .pop{max-height:calc(100% - 110px);overflow-y:auto}
 .pop h3{font-size:1.05rem;margin:4px 26px 8px 0}.pop img{border-radius:8px;margin-bottom:8px}
 .pop p{font-size:.82rem;color:var(--silver);line-height:1.5}.pop .benefit{color:var(--fg);margin-top:8px}
@@ -148,6 +159,7 @@ body.home .ftr{display:none}
   .stage,.info,.side,.strip{position:relative;inset:auto;width:auto}
   .stage{margin:0 -14px;z-index:4}.view{position:relative;aspect-ratio:4/3}.view>img{object-position:50% 50%;transform:scale(1.18)}
   .view{overflow:hidden}.layer{transform:translate(-50%,-50%) scale(1.18)}.cats{display:flex;top:8px}.cats button{padding:6px 12px;font-size:.72rem}
+  .pop.after-zoom::before{display:none}
   .pop{position:fixed;z-index:60;left:12px!important;right:12px;width:auto;max-width:none;top:auto!important;bottom:12px;max-height:60vh;background:var(--bg)!important}.stage::after,.rail,.rear{display:none}
   .tools{position:relative;inset:auto;width:max-content;max-width:calc(100% - 20px);margin:-26px auto 0;height:52px}
   .tools button span{display:none}
