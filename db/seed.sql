@@ -55,3 +55,13 @@ INSERT INTO reviews(car_id,display_name,variant,rating,comfort,performance,desig
 
 INSERT INTO offers(title,description,tag,car_id,active) VALUES
  ('Sample offer','Sample placeholder offer. Replace with a real promotion.','Limited',1,1);
+
+-- Hotspot positions for the sample features
+UPDATE car_features SET hot_x=35.3, hot_y=48 WHERE lower(name)='front grille';
+UPDATE car_features SET hot_x=47,   hot_y=48 WHERE name='LED headlights';
+UPDATE car_features SET hot_x=53.6, hot_y=61 WHERE name='Alloy wheels';
+UPDATE car_features SET hot_x=60,   hot_y=32 WHERE name='Roof rails';
+UPDATE car_features SET hot_x=50,   hot_y=39 WHERE name='Dashboard';
+UPDATE car_features SET hot_x=60,   hot_y=39 WHERE name='Infotainment';
+UPDATE car_features SET hot_x=45,   hot_y=39 WHERE name='Smartphone connectivity';
+UPDATE car_features SET hot_x=57,   hot_y=39 WHERE name='Navigation';

@@ -44,12 +44,16 @@ const stats = car ? [
   [I.gear, ...pair(car.transmission || car.drivetrain, car.transmission ? 'Transmission' : 'Drivetrain')], [I.fuel, val(car.efficiency), 'Efficiency'],
 ] : [];
 const tools = [['rotate', 'Rotate', I.rotate], ['zoom', 'Zoom', I.zoom], ['spots', 'Hotspots', I.target], ['full', 'Fullscreen', I.full], ['reset', 'Reset', I.reset]];
-// label, x/y on the home photo, zone, x/y on the full screen car photo (all in %)
-const spots = [['Front Grille', 35.3, 48, 'front', 21, 45], ['Wheels', 53.6, 61, 'wheels', 58.2, 72], ['Cabin', 62.5, 38, 'interior', 69, 21]];
 // Full screen shows a cut-out of the car without background; an R2 hero image is used as it is.
 const fullPhoto = img(car?.hero_key) || '/hero/car-full.webp';
 // 3D model: the car's own .glb from R2 when set, otherwise the generic demo model.
 const model = img(car?.model_key) || '/models/demo-suv.glb';
+// Hotspots come from the features saved in /admin/features. hot_x / hot_y are on the home photo;
+// the full screen cut-out is a crop of the default photo, so its positions are converted.
+const spots = groups.flatMap((g) => g.items.map((f: any, n: number) => ({ f, n, cat: g.name })).filter((s) => s.f.hot_x != null && s.f.hot_y != null))
+  .map((s) => ({ ...s, x: s.f.hot_x, y: s.f.hot_y,
+    fx: car?.hero_key ? s.f.hot_x : (s.f.hot_x * 16.72 - 385) / 8.77,
+    fy: car?.hero_key ? s.f.hot_y : (s.f.hot_y * 9.41 - 270) / 4.22 }));
 // Hotspot positions on the side-panel diagram, in %.
 const pins: Record<string, [number, number]> = { front: [14, 61], side: [71, 50], rear: [93, 43], wheels: [41, 76], interior: [62, 34], roof: [62, 14], engine: [26, 46] };
 const slug = car?.slug;
@@ -61,20 +65,37 @@ const strip = [
 <Base title="Home" active="home">
   {!car ? <section class="wrap sec"><div class="glass pad">No vehicles published yet.</div></section> : (
   <section class="dash">
-    <div class="stage" id="stage">
+    <div class="stage spots" id="stage" data-cat="Exterior">
       <div class="view" id="view">
         <img id="photo" class="wide" src={photo} alt={`${car.brand_name} ${car.name}`} />
         <img class="solo" src={fullPhoto} alt={`${car.brand_name} ${car.name}`} />
         <div class="fallback" hidden><CarDiagram zone="front" /></div>
-        {spots.map(([l, x, y, z, fx, fy]) => <a class="spot" style={`--x:${x}%;--y:${y}%;--fx:${fx}%;--fy:${fy}%`} href={`/cars/${slug}/features`} data-zone={z}><i></i><span>{l}</span></a>)}
+        <div class="layer">
+          {spots.map((s, i) => (
+            <button type="button" class="spot" style={`--x:${s.x}%;--y:${s.y}%;--fx:${s.fx}%;--fy:${s.fy}%`} data-spot={i} data-cat={s.cat} data-n={s.n} aria-label={`${s.f.name}: show details`}><i></i><span>{s.f.name}</span></button>))}
+        </div>
       </div>
+
+      <div class="cats" role="group" aria-label="Hotspot category">
+        {groups.map((g, i) => <button type="button" class={i === 0 ? 'on' : ''} data-cat-btn={g.name}>{g.name}</button>)}
+      </div>
+      {spots.map((s, i) => (
+        <article class="pop glass" data-pop={i} hidden>
+          <button type="button" class="x" aria-label="Close">×</button>
+          <small>{s.cat}</small>
+          <h3>{s.f.name}</h3>
+          {s.f.image_key && <Img k={s.f.image_key} alt={s.f.name} w={400} />}
+          <p>{s.f.description || 'Details coming soon.'}</p>
+          {s.f.benefit && <p class="benefit">{s.f.benefit}</p>}
+          <footer><a href={`/cars/${slug}/features`}>Learn More →</a>{!s.f.verified && <span class="sample">Sample</span>}</footer>
+        </article>))}
 
       <div class="model3d" id="model3d" data-src={model} hidden>
         <p class="model-note">{car.model_key ? 'Drag to rotate, scroll to zoom' : 'Demo 3D model · not the actual vehicle'}</p>
       </div>
 
       <div class="tools glass" role="toolbar" aria-label="View controls">
-        {tools.map(([k, l, d]) => <button type="button" data-tool={k} aria-label={l}><svg viewBox="0 0 24 24"><path d={d} /></svg><span>{l}</span></button>)}
+        {tools.map(([k, l, d]) => <button type="button" class={k === 'spots' ? 'on' : ''} data-tool={k} aria-label={l}><svg viewBox="0 0 24 24"><path d={d} /></svg><span>{l}</span></button>)}
       </div>
     </div>
 
@@ -247,7 +268,36 @@ const strip = [
       }
       explodeTo(on ? 1 : 0);
     };
+    // Hotspot info card
+    const closePop = () => {
+      stage.querySelectorAll('.pop').forEach((p) => p.hidden = true);
+      stage.querySelectorAll('.spot.active').forEach((s) => s.classList.remove('active'));
+    };
+    const openPop = (spot) => {
+      closePop();
+      const pop = stage.querySelector(`[data-pop="${spot.dataset.spot}"]`);
+      spot.classList.add('active'); pop.hidden = false;
+      const s = stage.getBoundingClientRect(), r = spot.getBoundingClientRect();
+      const cx = r.left - s.left + r.width / 2, cy = r.top - s.top + r.height / 2;
+      const left = cx + 26 + pop.offsetWidth > s.width - 12 ? cx - 26 - pop.offsetWidth : cx + 26;
+      pop.style.left = clamp(left, 12, Math.max(12, s.width - pop.offsetWidth - 12)) + 'px';
+      pop.style.top = clamp(cy - pop.offsetHeight / 2, 12, Math.max(12, s.height - pop.offsetHeight - 90)) + 'px';
+    };
+    const setSpots = (on) => { stage.classList.toggle('spots', on); btn('spots').classList.toggle('on', on); if (!on) closePop(); };
+    stage.addEventListener('click', (e) => {
+      const spot = e.target.closest('.spot'), cat = e.target.closest('[data-cat-btn]');
+      if (spot) {
+        if (spot.classList.contains('active')) return closePop();
+        openPop(spot);
+        document.querySelector(`.side .group[data-group="${spot.dataset.cat}"] [data-go="${spot.dataset.n}"]`)?.click();
+        spot.classList.add('active'); stage.querySelector(`[data-pop="${spot.dataset.spot}"]`).hidden = false;
+      } else if (cat) document.querySelector(`.side [data-tab="${cat.dataset.catBtn}"]`).click();
+      else if (e.target.closest('.pop .x') || !e.target.closest('.pop, .tools')) closePop();
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePop(); });
+    window.addEventListener('resize', closePop);
     const setRotate = (on) => {
+      closePop();
       if (!on && viewer) {
         cancelAnimationFrame(anim);
         exploded = false; openedByExplode = false; amount = 0; markMode();
@@ -267,14 +317,14 @@ const strip = [
       if (k === 'rotate') setRotate(!stage.classList.contains('rotating'));
       if (k === 'zoom' && is3d()) b.classList.toggle('on', viewer.getAttribute('field-of-view') === '28deg'), viewer.setAttribute('field-of-view', b.classList.contains('on') ? '17deg' : '28deg');
       else if (k === 'zoom') { zoom = zoom >= 1.9 ? 1 : zoom + 0.3; if (zoom === 1) x = y = 0; apply(); }
-      if (k === 'spots' && is3d()) setRotate(false);
-      if (k === 'spots') b.classList.toggle('on', stage.classList.toggle('spots'));
+      if (k === 'spots') { if (is3d()) { setRotate(false); setSpots(true); } else setSpots(!stage.classList.contains('spots')); }
+      if (k === 'zoom' || k === 'full') closePop();
       if (k === 'full') document.fullscreenElement ? document.exitFullscreen() : stage.requestFullscreen?.();
-      if (k === 'reset') { setRotate(false); stage.classList.remove('spots'); btn('spots').classList.remove('on'); reset(); }
+      if (k === 'reset') { setRotate(false); setSpots(true); reset(); }
     });
 
     document.addEventListener('fullscreenchange', () => {
-      pointers.clear(); if (!is3d()) reset();
+      pointers.clear(); closePop(); if (!is3d()) reset();
       btn('full').classList.toggle('on', isFull());
       btn('full').querySelector('span').textContent = isFull() ? 'Exit' : 'Fullscreen';
     });
@@ -282,13 +332,13 @@ const strip = [
     // Full screen: mouse wheel zooms
     stage.addEventListener('wheel', (e) => {
       if (!isFull() || is3d()) return;
-      e.preventDefault();
+      e.preventDefault(); closePop();
       zoomAt(zoom * Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0015)), e.clientX, e.clientY);
     }, { passive: false });
 
     // Drag moves the car (rotates it when Rotate is on); two fingers pinch to zoom
     stage.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0 || e.target.closest('a, .tools') || !isFull() || is3d()) return;
+      if (e.button !== 0 || e.target.closest('a, button, .tools, .pop') || !isFull() || is3d()) return;
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       stage.setPointerCapture(e.pointerId);
       stage.classList.add('dragging');
@@ -296,6 +346,7 @@ const strip = [
     stage.addEventListener('pointermove', (e) => {
       const last = pointers.get(e.pointerId); if (!last) return;
       const now = { x: e.clientX, y: e.clientY };
+      closePop();
       const other = [...pointers].find(([id]) => id !== e.pointerId)?.[1];
       pointers.set(e.pointerId, now);
       if (other) {
@@ -322,6 +373,9 @@ const strip = [
       if (tab) {
         side.querySelectorAll('[data-tab]').forEach((x) => { x.classList.toggle('on', x === tab); x.setAttribute('aria-selected', x === tab); });
         side.querySelectorAll('.group').forEach((g) => g.hidden = g.dataset.group !== tab.dataset.tab);
+        stage.dataset.cat = tab.dataset.tab;
+        stage.querySelectorAll('[data-cat-btn]').forEach((c) => c.classList.toggle('on', c.dataset.catBtn === tab.dataset.tab));
+        closePop();
       }
       if (step) { const g = step.closest('.group'); show(g, [...g.querySelectorAll('.feat')].findIndex((f) => !f.hidden) + Number(step.dataset.step)); }
       if (go) show(go.closest('.group'), Number(go.dataset.go));

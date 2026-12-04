@@ -12,6 +12,7 @@ const up = Astro.url.searchParams.get('uploaded');
 <Base title="Admin">
   <section class="wrap sec">
     <span class="eyebrow">Admin</span><h2 style="margin:12px 0 22px">Dashboard</h2>
+    <p style="margin-bottom:22px"><a class="btn red" href="/admin/features">Manage features and hotspots →</a></p>
     {up && <div class="notice">Uploaded. Use this key in the database: <b>{up}</b></div>}
     <div class="glass pad" style="margin-bottom:22px"><h3>Upload image / 3D model to R2</h3>
       <form method="post" action="/api/admin" enctype="multipart/form-data" style="display:flex;gap:12px;flex-wrap:wrap;margin-top:14px;align-items:end">

@@ -1,0 +1,77 @@
+---
+import Base from '../../layouts/Base.astro';
+import { all, one, img } from '../../lib/db';
+import { requireAdmin } from '../../lib/auth';
+const denied = requireAdmin(Astro.request);
+if (denied) return denied;
+const cars = await all(`SELECT c.id, c.name, c.hero_key, b.name AS brand_name FROM cars c JOIN brands b ON b.id=c.brand_id ORDER BY c.featured DESC, c.id`);
+const q = Astro.url.searchParams;
+const car: any = cars.find((c: any) => String(c.id) === q.get('car')) || cars[0];
+const features = car ? await all(`SELECT * FROM car_features WHERE car_id=? AND category IN ('Exterior','Interior','Technology') ORDER BY category, sort, id`, car.id) : [];
+const edit: any = q.get('edit') && car ? await one('SELECT * FROM car_features WHERE id=? AND car_id=?', q.get('edit'), car.id) : null;
+const cats = ['Exterior', 'Interior', 'Technology'];
+const zones = ['front', 'side', 'rear', 'roof', 'wheels', 'interior', 'engine'];
+const photo = img(car?.hero_key) || '/hero/showroom.webp';
+---
+<Base title="Hotspots">
+  <section class="wrap sec">
+    <span class="eyebrow">Admin</span><h2 style="margin:12px 0 18px">Features and hotspots</h2>
+    <p style="margin-bottom:18px"><a class="btn sm" href="/admin">← Dashboard</a></p>
+    {q.get('saved') && <div class="notice">Saved.</div>}
+    <div class="pills" style="margin-bottom:20px">{cars.map((c: any) => <a class={`pill ${c.id === car?.id ? 'on' : ''}`} href={`/admin/features?car=${c.id}`}>{c.name}</a>)}</div>
+    {car && (
+    <>
+    <p class="muted" style="margin-bottom:14px">The home page shows the car marked as featured (the first one in this list).</p>
+    <form method="post" action="/api/admin" class="glass pad" style="margin-bottom:22px">
+      <h3 style="margin-bottom:14px">{edit ? `Edit: ${edit.name}` : 'Add feature'}</h3>
+      <input type="hidden" name="car_id" value={car.id} /><input type="hidden" name="id" value={edit?.id ?? ''} />
+      <div class="grid g2">
+        <div>
+          <div class="field"><label for="category">Category</label><select id="category" name="category">{cats.map((c) => <option selected={edit?.category === c}>{c}</option>)}</select></div>
+          <div class="field"><label for="name">Feature name</label><input id="name" name="name" required maxlength="80" value={edit?.name ?? ''} /></div>
+          <div class="field"><label for="description">Description</label><textarea id="description" name="description" maxlength="500">{edit?.description ?? ''}</textarea></div>
+          <div class="field"><label for="benefit">Benefit (optional)</label><input id="benefit" name="benefit" maxlength="200" value={edit?.benefit ?? ''} /></div>
+          <div class="grid g2" style="gap:12px">
+            <div class="field"><label for="zone">Part of car</label><select id="zone" name="zone">{zones.map((z) => <option selected={edit?.zone === z}>{z}</option>)}</select></div>
+            <div class="field"><label for="sort">Order</label><input id="sort" name="sort" type="number" value={edit?.sort ?? 0} /></div>
+          </div>
+          <label class="chk"><input type="checkbox" name="verified" checked={!!edit?.verified} /> Details verified (removes the "Sample" label)</label>
+        </div>
+        <div>
+          <p style="margin-bottom:8px">Click on the photo to place the hotspot. Keep it outside the shaded areas, which the home page panels cover.</p>
+          <div id="picker" style="position:relative;aspect-ratio:1672/941;overflow:hidden;border-radius:12px;cursor:crosshair">
+            <img src={photo} alt="Car photo" style="width:100%;height:100%;object-fit:cover;pointer-events:none" />
+            {['left:0;top:12%;width:23%;height:56%', 'right:2%;top:20%;width:22%;height:50%', 'left:0;right:0;bottom:0;height:27%'].map((s) => <i style={`position:absolute;pointer-events:none;background:rgba(229,9,20,.18);${s}`}></i>)}
+            <i id="marker" hidden style="position:absolute;width:20px;height:20px;border-radius:50%;background:#e50914;border:5px solid #fff;transform:translate(-50%,-50%);pointer-events:none"></i>
+          </div>
+          <div class="grid g2" style="gap:12px;margin-top:12px">
+            <div class="field"><label for="hot_x">X (%)</label><input id="hot_x" name="hot_x" type="number" step="0.1" min="0" max="100" value={edit?.hot_x ?? ''} /></div>
+            <div class="field"><label for="hot_y">Y (%)</label><input id="hot_y" name="hot_y" type="number" step="0.1" min="0" max="100" value={edit?.hot_y ?? ''} /></div>
+          </div>
+          <button type="button" class="btn sm" id="clear">Remove hotspot</button>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:16px"><button class="btn red" name="action" value="feature-save">Save feature</button>{edit && <a class="btn" href={`/admin/features?car=${car.id}`}>Cancel</a>}</div>
+    </form>
+    <div class="glass scroll-x"><table class="tbl"><thead><tr><th>Category</th><th>Feature</th><th>Hotspot</th><th></th></tr></thead><tbody>
+      {features.map((f: any) => <tr><td>{f.category}</td><td>{f.name}</td><td>{f.hot_x == null ? '—' : 'Yes'}</td>
+        <td><div style="display:flex;gap:8px;justify-content:flex-end"><a class="btn sm" href={`/admin/features?car=${car.id}&edit=${f.id}`}>Edit</a>
+          <form method="post" action="/api/admin" onsubmit="return confirm('Delete this feature?')"><input type="hidden" name="car_id" value={car.id} /><input type="hidden" name="id" value={f.id} /><button class="btn sm ghost-red" name="action" value="feature-delete">Delete</button></form></div></td></tr>)}
+    </tbody></table>{features.length === 0 && <p class="muted pad">No features yet.</p>}</div>
+    </>)}
+  </section>
+  <script is:inline>
+    (() => {
+      const box = document.getElementById('picker'); if (!box) return;
+      const x = document.getElementById('hot_x'), y = document.getElementById('hot_y'), m = document.getElementById('marker');
+      const draw = () => { m.hidden = x.value === '' || y.value === ''; m.style.left = x.value + '%'; m.style.top = y.value + '%'; };
+      box.addEventListener('click', (e) => {
+        const r = box.getBoundingClientRect();
+        x.value = ((e.clientX - r.left) / r.width * 100).toFixed(1); y.value = ((e.clientY - r.top) / r.height * 100).toFixed(1); draw();
+      });
+      [x, y].forEach((i) => i.addEventListener('input', draw));
+      document.getElementById('clear').addEventListener('click', () => { x.value = y.value = ''; draw(); });
+      draw();
+    })();
+  </script>
+</Base>
