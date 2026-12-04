@@ -175,12 +175,15 @@ const strip = [
     const is3d = () => stage.classList.contains('rotating');
     const reset = () => {
       zoom = 1; x = y = 0; apply();
-      if (viewer) { viewer.setAttribute('camera-orbit', VIEW); viewer.setAttribute('field-of-view', '28deg'); }
+      if (viewer) { viewer.setAttribute('camera-orbit', exploded ? APART : VIEW); viewer.setAttribute('field-of-view', '28deg'); }
     };
 
     // Rotate: swaps the photo for a 3D model that can be turned through 360 degrees
     const box = document.getElementById('model3d');
-    const VIEW = '35deg 76deg 105%';
+    const VIEW = '35deg 76deg 105%', APART = '48deg 68deg 135%', LOOK = '0m 1.55m 0m';
+    // labels pinned to the demo model's parts once they are apart (x forward, y up, z side)
+    const LABELS = [['Roof', '-.6 3.65 0'], ['Glass', '-1.9 2.75 .9'], ['Seats', '-.3 2.2 .4'], ['Engine', '1.9 2.2 0'], ['Grille', '3.8 .85 0'], ['Doors', '0 .9 2.05'], ['Wheel', '1.85 .28 2.05'], ['Chassis', '-.8 -.05 .7']];
+    let exploded = false, amount = 0, anim = 0, openedByExplode = false;
     let viewer = null;
     const loadViewer = () => {
       if (viewer) return;
@@ -190,11 +193,67 @@ const strip = [
       lib.onerror = () => { box.querySelector('.model-note').textContent = '3D viewer could not load. Check the internet connection and reload.'; };
       document.head.append(lib);
       viewer = document.createElement('model-viewer');
-      const attrs = { src: box.dataset.src, alt: '3D car model', 'camera-controls': '', 'auto-rotate': '', 'auto-rotate-delay': '600', 'rotation-per-second': '22deg', 'camera-orbit': VIEW, 'min-camera-orbit': 'auto 35deg auto', 'max-camera-orbit': 'auto 90deg auto', 'field-of-view': '28deg', 'environment-image': 'neutral', exposure: '1.1', 'shadow-intensity': '1.2', 'shadow-softness': '.8', 'interaction-prompt': 'none', 'touch-action': 'none', 'disable-pan': '' };
+      const attrs = { src: box.dataset.src, alt: '3D car model', 'camera-controls': '', 'auto-rotate': '', 'auto-rotate-delay': '600', 'rotation-per-second': '22deg', 'camera-orbit': VIEW, 'min-camera-orbit': 'auto 35deg auto', 'max-camera-orbit': 'auto 90deg 220%', 'field-of-view': '28deg', 'environment-image': 'neutral', exposure: '1.1', 'shadow-intensity': '1.2', 'shadow-softness': '.8', 'interaction-prompt': 'none', 'touch-action': 'none', 'disable-pan': '' };
       Object.entries(attrs).forEach(([k, v]) => viewer.setAttribute(k, v));
+      if (box.dataset.src.endsWith('/demo-suv.glb')) LABELS.forEach(([text, at], i) => {
+        const tag = document.createElement('span');
+        tag.className = 'part-tag'; tag.slot = `hotspot-${i}`; tag.dataset.position = at; tag.textContent = text;
+        viewer.append(tag);
+      });
       box.prepend(viewer);
     };
+    const whenReady = async () => {
+      await customElements.whenDefined('model-viewer');
+      if (!viewer.loaded) await new Promise((done) => viewer.addEventListener('load', done, { once: true }));
+    };
+    // slides the parts apart (1) or back together (0) by scrubbing the model's "explode" animation
+    const explodeTo = async (target) => {
+      await whenReady();
+      cancelAnimationFrame(anim);
+      if (!viewer.availableAnimations.includes('explode')) {
+        if (target) box.querySelector('.model-note').textContent = 'This 3D model has no exploded view.';
+        return;
+      }
+      viewer.animationName = 'explode';
+      await viewer.updateComplete;
+      viewer.pause();
+      const from = amount, began = performance.now(), ms = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 1100;
+      const step = (now) => {
+        const k = Math.min(1, Math.max(0, (now - began) / ms)), ease = k * k * (3 - 2 * k);
+        amount = from + (target - from) * ease;
+        viewer.currentTime = amount;
+        viewer.classList.toggle('apart', amount > .95);
+        if (k < 1) anim = requestAnimationFrame(step);
+        else if (!target && openedByExplode) setRotate(false);
+      };
+      anim = requestAnimationFrame(step);
+    };
+    const markMode = () => {
+      document.querySelectorAll('[data-mode]').forEach((m) => m.classList.toggle('on', (m.dataset.mode === 'all') === exploded));
+    };
+    const setExploded = (on) => {
+      if (on === exploded) return;
+      exploded = on; markMode();
+      if (on) {
+        if (!is3d()) { setRotate(true); openedByExplode = true; }
+        viewer.removeAttribute('auto-rotate');
+        viewer.setAttribute('camera-orbit', APART);
+        viewer.setAttribute('camera-target', LOOK);
+        viewer.resetTurntableRotation?.(0);
+      } else {
+        viewer.setAttribute('camera-orbit', VIEW);
+        viewer.setAttribute('camera-target', 'auto auto auto');
+        if (!openedByExplode) viewer.setAttribute('auto-rotate', '');
+      }
+      explodeTo(on ? 1 : 0);
+    };
     const setRotate = (on) => {
+      if (!on && viewer) {
+        cancelAnimationFrame(anim);
+        exploded = false; openedByExplode = false; amount = 0; markMode();
+        viewer.classList.remove('apart'); viewer.setAttribute('auto-rotate', ''); viewer.setAttribute('camera-target', 'auto auto auto');
+        if (viewer.loaded) viewer.currentTime = 0;
+      }
       if (on) loadViewer();
       stage.classList.toggle('rotating', on);
       box.hidden = !on;
@@ -266,10 +325,7 @@ const strip = [
       }
       if (step) { const g = step.closest('.group'); show(g, [...g.querySelectorAll('.feat')].findIndex((f) => !f.hidden) + Number(step.dataset.step)); }
       if (go) show(go.closest('.group'), Number(go.dataset.go));
-      if (mode) {
-        side.classList.toggle('all', mode.dataset.mode === 'all');
-        side.querySelectorAll('[data-mode]').forEach((m) => m.classList.toggle('on', m === mode));
-      }
+      if (mode) setExploded(mode.dataset.mode === 'all');
     });
   })();
   </script>
