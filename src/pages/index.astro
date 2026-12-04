@@ -71,24 +71,25 @@ const strip = [
         <img class="solo" src={fullPhoto} alt={`${car.brand_name} ${car.name}`} />
         <div class="fallback" hidden><CarDiagram zone="front" /></div>
         <div class="layer">
-          {spots.map((s, i) => (
-            <button type="button" class="spot" style={`--x:${s.x}%;--y:${s.y}%;--fx:${s.fx}%;--fy:${s.fy}%`} data-spot={i} data-cat={s.cat} data-n={s.n} aria-label={`${s.f.name}: show details`}><i></i><span>{s.f.name}</span></button>))}
+          {spots.map((s) => (
+            <button type="button" class="spot" style={`--x:${s.x}%;--y:${s.y}%;--fx:${s.fx}%;--fy:${s.fy}%`} data-key={`${s.cat}-${s.n}`} data-cat={s.cat} data-n={s.n} aria-label={`${s.f.name}: show details`}><i></i><span>{s.f.name}</span></button>))}
         </div>
       </div>
 
       <div class="cats" role="group" aria-label="Hotspot category">
         {groups.map((g, i) => <button type="button" class={i === 0 ? 'on' : ''} data-cat-btn={g.name}>{g.name}</button>)}
       </div>
-      {spots.map((s, i) => (
-        <article class="pop glass" data-pop={i} hidden>
+      {groups.flatMap((g) => g.items.map((f: any, n: number) => (
+        <article class="pop glass" data-pop={`${g.name}-${n}`} role="dialog" aria-label={f.name} hidden>
           <button type="button" class="x" aria-label="Close">×</button>
-          <small>{s.cat}</small>
-          <h3>{s.f.name}</h3>
-          {s.f.image_key && <Img k={s.f.image_key} alt={s.f.name} w={400} />}
-          <p>{s.f.description || 'Details coming soon.'}</p>
-          {s.f.benefit && <p class="benefit">{s.f.benefit}</p>}
-          <footer><a href={`/cars/${slug}/features`}>Learn More →</a>{!s.f.verified && <span class="sample">Sample</span>}</footer>
-        </article>))}
+          <small>{g.name}</small>
+          <h3>{f.name}</h3>
+          {f.image_key && <Img k={f.image_key} alt={f.name} w={400} />}
+          <p>{f.description || 'Details coming soon.'}</p>
+          {f.specs && <p>{f.specs}</p>}
+          {f.benefit && <p class="benefit">{f.benefit}</p>}
+          {!f.verified && <footer><span class="sample">Sample</span></footer>}
+        </article>)))}
 
       <div class="model3d" id="model3d" data-src={model} hidden>
         <p class="model-note">{car.model_key ? 'Drag to rotate, scroll to zoom' : 'Demo 3D model · not the actual vehicle'}</p>
@@ -133,7 +134,7 @@ const strip = [
                 <div class="txt">
                   <h3>{f.name}</h3>
                   <p>{f.description || 'Details coming soon.'}</p>
-                  <a href={`/cars/${slug}/features`}>Learn More →</a>
+                  <button type="button" class="more" data-info={`${g.name}-${n}`}>Learn More →</button>
                   {!f.verified && <small class="sample">Sample</small>}
                 </div>
               </article>
@@ -273,28 +274,41 @@ const strip = [
       stage.querySelectorAll('.pop').forEach((p) => p.hidden = true);
       stage.querySelectorAll('.spot.active').forEach((s) => s.classList.remove('active'));
     };
-    const openPop = (spot) => {
+    // Opens the info card beside the feature's hotspot, or in the middle when it has none on screen
+    const openPop = (key) => {
       closePop();
-      const pop = stage.querySelector(`[data-pop="${spot.dataset.spot}"]`);
-      spot.classList.add('active'); pop.hidden = false;
-      const s = stage.getBoundingClientRect(), r = spot.getBoundingClientRect();
-      const cx = r.left - s.left + r.width / 2, cy = r.top - s.top + r.height / 2;
-      const left = cx + 26 + pop.offsetWidth > s.width - 12 ? cx - 26 - pop.offsetWidth : cx + 26;
+      const pop = stage.querySelector(`[data-pop="${key}"]`); if (!pop) return;
+      const spot = stage.querySelector(`.spot[data-key="${key}"]`);
+      pop.hidden = false;
+      const s = stage.getBoundingClientRect(), r = spot?.getBoundingClientRect();
+      let left = (s.width - pop.offsetWidth) / 2, top = (s.height - pop.offsetHeight) / 2;
+      if (r?.width) {
+        spot.classList.add('active');
+        const cx = r.left - s.left + r.width / 2, cy = r.top - s.top + r.height / 2;
+        left = cx + 26 + pop.offsetWidth > s.width - 12 ? cx - 26 - pop.offsetWidth : cx + 26;
+        top = cy - pop.offsetHeight / 2;
+      }
       pop.style.left = clamp(left, 12, Math.max(12, s.width - pop.offsetWidth - 12)) + 'px';
-      pop.style.top = clamp(cy - pop.offsetHeight / 2, 12, Math.max(12, s.height - pop.offsetHeight - 90)) + 'px';
+      pop.style.top = clamp(top, 12, Math.max(12, s.height - pop.offsetHeight - 90)) + 'px';
     };
     const setSpots = (on) => { stage.classList.toggle('spots', on); btn('spots').classList.toggle('on', on); if (!on) closePop(); };
     stage.addEventListener('click', (e) => {
       const spot = e.target.closest('.spot'), cat = e.target.closest('[data-cat-btn]');
       if (spot) {
         if (spot.classList.contains('active')) return closePop();
-        openPop(spot);
-        document.querySelector(`.side .group[data-group="${spot.dataset.cat}"] [data-go="${spot.dataset.n}"]`)?.click();
-        spot.classList.add('active'); stage.querySelector(`[data-pop="${spot.dataset.spot}"]`).hidden = false;
+        document.querySelector(`.side .group[data-group="${spot.dataset.cat}"] [data-go="${spot.dataset.key.split('-')[1]}"]`)?.click();
+        openPop(spot.dataset.key);
       } else if (cat) document.querySelector(`.side [data-tab="${cat.dataset.catBtn}"]`).click();
       else if (e.target.closest('.pop .x') || !e.target.closest('.pop, .tools')) closePop();
     });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePop(); });
+    // "Learn More" and the diagram pins in the side panel open the same card
+    document.querySelector('.side').addEventListener('click', (e) => {
+      const more = e.target.closest('[data-info]'), pin = e.target.closest('[data-go]');
+      if (more) openPop(more.dataset.info);
+      else if (pin && e.isTrusted) openPop(`${pin.closest('.group').dataset.group}-${pin.dataset.go}`);
+      else if (e.isTrusted) closePop();
+    });
     window.addEventListener('resize', closePop);
     const setRotate = (on) => {
       closePop();
