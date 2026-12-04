@@ -1,0 +1,49 @@
+---
+import CarDiagram from '../CarDiagram.astro';
+import { val } from '../../lib/db';
+const { rating, items } = Astro.props;
+const sections: [string,string][] = [['passive','Passive Safety'],['active','Active Safety'],['adas','Advanced Driver Assistance']];
+const first = items[0];
+---
+<div class="grid" style="gap:22px">
+  <div class="glass pad reveal">
+    <span class="eyebrow">Safety Overview</span>
+    {rating ? (
+      <div class="bigfig" style="margin-top:20px">
+        <div><b>{rating.stars ?? '—'}<small style="font-size:1rem"> / 5</small></b><span>Overall · {val(rating.organization)} · {val(rating.test_year)}</span></div>
+        <div><b>{val(rating.adult)}</b><span>Adult occupant</span></div>
+        <div><b>{val(rating.child)}</b><span>Child occupant</span></div>
+        <div><b>{val(rating.pedestrian)}</b><span>Pedestrian · Assist {val(rating.assist)}</span></div>
+      </div>
+    ) : <p class="muted" style="margin-top:16px">Independent safety rating data is not available for this vehicle. Ratings are shown only when verified.</p>}
+  </div>
+
+  {items.length === 0 ? <p class="glass pad muted">No safety information added for this vehicle yet.</p> :
+  <div class="explorer" id="sx" data-items={JSON.stringify(items.map((f:any)=>({id:f.id,name:f.name,sec:f.section,desc:f.description,how:f.how_it_works,benefit:f.benefit,zone:f.zone,verified:!!f.verified})))}>
+    <aside class="glass dark pad catlist" style="max-height:640px;overflow:auto">
+      {sections.map(([k,t]) => items.some((x:any)=>x.section===k) && (<><h4>{t}</h4>{items.filter((x:any)=>x.section===k).map((x:any)=><button class={`fbtn ${x.id===first.id?'on':''}`} data-id={x.id}>{x.name}<span>›</span></button>)}</>))}
+    </aside>
+    <div class="stage">
+      <div class="glass pad"><div class="viz"><CarDiagram zone={first.zone} /></div><p class="muted" style="font-size:.78rem;text-align:center">Highlighted zone shows where the system acts on the vehicle.</p></div>
+      <div class="glass pad" aria-live="polite">
+        <span class="eyebrow" id="s-sec">{sections.find(s=>s[0]===first.section)?.[1]}</span>
+        <h2 id="s-name" style="margin:14px 0 10px">{first.name}</h2>
+        <span class="sample" id="s-sample" style={first.verified?'display:none':''}>Sample content – not verified</span>
+        <p class="muted" id="s-desc" style="margin:12px 0">{first.description || 'Description will be added.'}</p>
+        <h3 style="font-size:.78rem;letter-spacing:.16em;text-transform:uppercase;color:var(--silver);margin-top:18px">How it works</h3>
+        <p id="s-how" style="margin:6px 0">{first.how_it_works || '—'}</p>
+        <h3 style="font-size:.78rem;letter-spacing:.16em;text-transform:uppercase;color:var(--silver);margin-top:18px">Driver benefit</h3>
+        <ul class="benefits"><li id="s-ben">{first.benefit || '—'}</li></ul>
+      </div>
+    </div>
+  </div>}
+</div>
+<script is:inline>
+(()=>{const root=document.getElementById('sx');if(!root)return;const items=JSON.parse(root.dataset.items);const $=id=>document.getElementById(id);
+const T={passive:'Passive Safety',active:'Active Safety',adas:'Advanced Driver Assistance'};
+root.addEventListener('click',e=>{const b=e.target.closest('.fbtn');if(!b)return;const it=items.find(x=>x.id==b.dataset.id);
+ root.querySelectorAll('.fbtn').forEach(x=>x.classList.toggle('on',x===b));
+ $('s-sec').textContent=T[it.sec]||it.sec;$('s-name').textContent=it.name;$('s-desc').textContent=it.desc||'Description will be added.';
+ $('s-how').textContent=it.how||'—';$('s-ben').textContent=it.benefit||'—';$('s-sample').style.display=it.verified?'none':'';
+ root.querySelectorAll('[data-zone]').forEach(x=>x.classList.toggle('on',x.dataset.zone===it.zone));});})();
+</script>

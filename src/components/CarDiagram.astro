@@ -1,0 +1,16 @@
+---
+// Generic side-profile diagram. zone -> hotspot coordinates. Works for any vehicle (no brand specifics).
+const { zone = 'front' } = Astro.props;
+const Z: Record<string,[number,number]> = { front:[318,150], rear:[62,150], roof:[190,70], wheels:[110,200], interior:[190,130], engine:[285,125], side:[190,160] };
+const all = Object.entries(Z);
+---
+<svg viewBox="0 0 380 260" class="diagram" role="img" aria-label={`Location on vehicle: ${zone}`} style="width:100%;height:100%">
+  <g fill="none" stroke="#C0C0C0" stroke-width="1.4" stroke-linejoin="round" opacity=".85">
+    <path d="M30 190 L30 150 Q30 135 48 132 L92 126 L128 82 Q134 74 146 74 L250 74 Q262 74 270 84 L300 124 L340 134 Q356 138 356 152 L356 190 Z"/>
+    <path d="M135 120 L150 84 L188 84 L188 120 Z M196 120 L196 84 L246 84 L270 120 Z" stroke-opacity=".6"/>
+    <path d="M30 190 H356" stroke-opacity=".4"/>
+    <circle cx="110" cy="196" r="32" fill="#000"/><circle cx="110" cy="196" r="18"/>
+    <circle cx="282" cy="196" r="32" fill="#000"/><circle cx="282" cy="196" r="18"/>
+  </g>
+  {all.map(([k,[x,y]]) => (<g><circle data-zone={k} class={`ring ${k===zone?'on':''}`} cx={x} cy={y} r="8" /><circle class={`hot ${k===zone?'on':''}`} data-zone={k} cx={x} cy={y} r="7" /></g>))}
+</svg>

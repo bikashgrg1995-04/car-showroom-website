@@ -1,0 +1,49 @@
+---
+import Img from '../Img.astro';
+import { val } from '../../lib/db';
+const { car, highlights, gallery } = Astro.props;
+const key = [
+  ['Engine', car.engine],['Power', car.power],['Drivetrain', car.drivetrain],['Efficiency', car.efficiency]
+];
+---
+<div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr) 300px;align-items:start" id="ov">
+  <div class="glass pad reveal">
+    <span class="eyebrow">Overview</span>
+    <h2 style="margin:16px 0">{car.intro_title || car.name}</h2>
+    <p class="muted">{car.intro_text || 'Description coming soon.'}</p>
+    <ul style="margin:18px 0;list-style:none;display:grid;gap:10px">
+      {highlights.map((h:any) => <li style="display:flex;gap:10px;align-items:center"><span style="color:var(--red)">●</span>{h.text}</li>)}
+    </ul>
+    <a class="btn" href={`/cars/${car.slug}/features`}>Explore Features →</a>
+  </div>
+  <div class="reveal">
+    <div class="ar169 glass"><Img k={gallery[0]?.image_key || car.hero_key} alt="Featured" w={1200} /></div>
+    {gallery.length > 1 && <div class="thumbs">{gallery.slice(0,6).map((g:any)=><a href={`/cars/${car.slug}/gallery`} style="flex:0 0 120px;height:70px;border-radius:8px;overflow:hidden"><Img k={g.image_key} alt={g.title||''} w={300} /></a>)}</div>}
+  </div>
+  <div class="glass pad reveal">
+    <h3 style="padding-left:12px;border-left:3px solid var(--red);margin-bottom:18px">Key Highlights</h3>
+    <div class="grid" style="grid-template-columns:1fr 1fr;gap:12px">
+      {key.map(([l,v]) => <div class="glass dark" style="padding:16px;text-align:center"><b style="display:block">{val(v)}</b><span class="muted" style="font-size:.75rem">{l}</span></div>)}
+    </div>
+  </div>
+  <aside class="glass pad reveal" id="touch">
+    <h3 style="padding-left:12px;border-left:3px solid var(--red)">Get in Touch</h3>
+    <p class="muted" style="font-size:.85rem;margin:8px 0 16px">Book a test drive or request more information.</p>
+    <form method="post" action="/api/test-drive" class="ajax">
+      <input type="hidden" name="car" value={car.slug} />
+      <div class="field"><input name="name" placeholder="Your Name" required /></div>
+      <div class="field"><input name="email" type="email" placeholder="Your Email" /></div>
+      <div class="field"><input name="phone" placeholder="Your Phone" required /></div>
+      <div class="field"><input name="date" type="date" /></div>
+      <button class="btn red block" type="submit">Book Test Drive →</button>
+      <p class="msg muted" style="font-size:.85rem;margin-top:10px" aria-live="polite"></p>
+    </form>
+  </aside>
+</div>
+<style>@media(max-width:1250px){#ov{grid-template-columns:1fr 1fr !important}}@media(max-width:700px){#ov{grid-template-columns:1fr !important}}</style>
+<script is:inline>
+document.querySelectorAll('form.ajax').forEach(f=>f.addEventListener('submit',async e=>{
+  e.preventDefault();const m=f.querySelector('.msg'),b=f.querySelector('button[type=submit]');b.disabled=true;m.textContent='Sending…';
+  try{const r=await fetch(f.action,{method:'POST',body:new FormData(f)});const j=await r.json();m.textContent=j.message||(r.ok?'Sent.':'Something went wrong.');if(r.ok)f.reset();}
+  catch{m.textContent='Network error. Please try again.'}b.disabled=false;}));
+</script>

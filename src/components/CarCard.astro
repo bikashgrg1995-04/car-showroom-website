@@ -1,0 +1,17 @@
+---
+import Img from './Img.astro';
+import { money, val } from '../lib/db';
+const { car } = Astro.props;
+---
+<article class="glass car reveal" data-cat={car.category} data-fuel={car.fuel} data-price={car.price ?? 0}>
+  {car.badge && <span class="tag badge">{car.badge}</span>}
+  <a href={`/cars/${car.slug}`} class="im" style="display:block"><Img k={car.card_key || car.hero_key} alt={`${car.brand_name} ${car.name}`} w={800} /></a>
+  <div class="body">
+    <h3>{car.brand_name} {car.name} <span class="muted" style="font-weight:400;font-size:.8rem">{car.year}</span></h3>
+    <div class="meta"><span>{val(car.engine)}</span><span>{val(car.power)}</span><span>{val(car.fuel)}</span></div>
+    <div class="row">
+      <span class="p">{money(car.price)}</span>
+      <span style="display:flex;gap:8px"><a class="btn sm" href={`/cars/${car.slug}`}>View Details →</a><a class="btn sm ghost-red" href={`/3d-explorer?car=${car.slug}`}>3D</a></span>
+    </div>
+  </div>
+</article>

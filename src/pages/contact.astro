@@ -1,0 +1,23 @@
+---
+import Base from '../layouts/Base.astro';
+import { getSettings } from '../lib/db';
+const s = await getSettings();
+const info = [['Phone',s.phone],['Email',s.email],['Address',s.address],['Opening hours',s.hours]].filter(([,v])=>v);
+---
+<Base title="Contact" active="contact">
+  <section class="wrap sec"><span class="eyebrow">Contact</span><h2 style="margin:12px 0 22px">Visit or Contact Us</h2>
+    <div class="split">
+      <form class="glass pad ajax" method="post" action="/api/contact">
+        <div class="grid g2"><div class="field"><label>Name</label><input name="name" required /></div><div class="field"><label>Phone</label><input name="phone" /></div></div>
+        <div class="field"><label>Email</label><input name="email" type="email" /></div>
+        <div class="field"><label>Message</label><textarea name="message" required></textarea></div>
+        <button class="btn red" type="submit">Send Message →</button><p class="msg muted" style="margin-top:10px" aria-live="polite"></p>
+      </form>
+      <div class="glass pad">{info.length ? info.map(([l,v])=><div style="margin-bottom:16px"><div class="muted" style="font-size:.75rem;letter-spacing:.14em;text-transform:uppercase">{l}</div>{v}</div>) : <p class="muted">Add phone, email, address and hours to the settings table.</p>}</div>
+    </div>
+  </section>
+  <script is:inline>
+  document.querySelectorAll('form.ajax').forEach(f=>f.addEventListener('submit',async e=>{e.preventDefault();const m=f.querySelector('.msg');m.textContent='Sending…';
+  try{const r=await fetch(f.action,{method:'POST',body:new FormData(f)});const j=await r.json();m.textContent=j.message;if(r.ok)f.reset()}catch{m.textContent='Network error.'}}));
+  </script>
+</Base>

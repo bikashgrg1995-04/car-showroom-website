@@ -1,0 +1,23 @@
+{
+  "name": "car-showroom",
+  "type": "module",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "wrangler dev",
+    "deploy": "astro build && wrangler deploy",
+    "db:local": "wrangler d1 migrations apply DB --local && wrangler d1 execute DB --local --file=./db/seed.sql",
+    "db:remote": "wrangler d1 migrations apply DB --remote",
+    "db:seed:remote": "wrangler d1 execute DB --remote --file=./db/seed.sql"
+  },
+  "dependencies": {
+    "@astrojs/cloudflare": "^13.7.0",
+    "astro": "^6.4.8"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261125.1",
+    "wrangler": "^4.168.0"
+  }
+}

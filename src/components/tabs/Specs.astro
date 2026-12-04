@@ -1,0 +1,41 @@
+---
+import Img from '../Img.astro';
+import { val, money } from '../../lib/db';
+const { car, specs, variants } = Astro.props;
+const groups: [string,string][] = [['engine','Engine & Performance'],['dimensions','Dimensions & Capacity'],['exterior','Exterior Specifications'],['interior','Interior Specifications']];
+const by = (g:string) => specs.filter((s:any)=>s.group_name===g);
+const figs = [[car.power,'Max Power'],[car.torque || by('engine').find((s:any)=>s.label==='Maximum torque')?.value,'Max Torque'],[car.engine,'Engine'],[car.drivetrain,'Drivetrain']];
+---
+<div class="grid" style="gap:22px">
+  <div class="glass pad reveal" style="display:grid;grid-template-columns:1.1fr 1fr;gap:28px;align-items:center" id="sp-over">
+    <div>
+      <span class="eyebrow">Specification Overview</span>
+      <h2 style="margin:14px 0 6px">{car.brand_name} {car.name}</h2>
+      <p class="muted">Model year {val(car.year)} · {val(car.fuel)} · {val(car.transmission)}</p>
+      <div class="bigfig" style="margin-top:22px">
+        {figs.map(([v,l]) => <div><b style="font-size:1.5rem">{val(v)}</b><span>{l}</span></div>)}
+      </div>
+    </div>
+    <div class="ar169"><Img k={car.hero_key} alt={`${car.name} profile`} w={900} /></div>
+  </div>
+
+  <div class="grid g2" style="align-items:start">
+    {groups.map(([g,title],i) => (
+      <details class="glass spec-group reveal" open={i < 2 || undefined}>
+        <summary>{title}</summary>
+        <div class="kv">
+          {by(g).length === 0 ? <div style="grid-column:1/-1;text-align:left;color:var(--silver)">No data added yet.</div> :
+            by(g).flatMap((s:any)=>[<div>{s.label}</div>,<div>{val(s.value)}</div>])}
+        </div>
+      </details>
+    ))}
+  </div>
+
+  <div class="glass reveal">
+    <div class="pad" style="padding-bottom:6px"><span class="eyebrow">Available Variants</span></div>
+    {variants.length === 0 ? <p class="muted pad">Variant information not available for this vehicle.</p> :
+    <div class="scroll-x"><table class="tbl"><thead><tr><th>Variant</th><th>Engine</th><th>Transmission</th><th>Drivetrain</th><th>Key differences</th><th>Price</th></tr></thead>
+      <tbody>{variants.map((v:any)=><tr><td><b>{v.name}</b></td><td>{val(v.engine)}</td><td>{val(v.transmission)}</td><td>{val(v.drivetrain)}</td><td class="muted">{val(v.differences)}</td><td>{money(v.price)}</td></tr>)}</tbody></table></div>}
+  </div>
+</div>
+<style>@media(max-width:900px){#sp-over{grid-template-columns:1fr !important}}</style>

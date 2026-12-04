@@ -1,0 +1,45 @@
+---
+import Img from './Img.astro';
+import { TABS, money, val } from '../lib/db';
+const { car, tab } = Astro.props;
+const labels: Record<string,string> = { overview:'Overview', specifications:'Specifications', features:'Features', gallery:'Gallery', safety:'Safety', reviews:'Reviews' };
+const icons: Record<string,string> = {
+ overview:'M3 15l2-6h14l2 6M3 15v4h3v-2h12v2h3v-4M3 15h18',
+ specifications:'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2',
+ features:'M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.2 6.5 20.2l1-6.2L3 9.6l6.2-.9z',
+ gallery:'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6M9 9a1 1 0 100-2 1 1 0 000 2z',
+ safety:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5L16 9.5',
+ reviews:'M4 4h16v12H8l-4 4zM8 9h8M8 12h5'
+};
+---
+<section class="hero" style="min-height:380px">
+  <div class="bg"><Img k={car.hero_key} alt={`${car.brand_name} ${car.name}`} w={1800} eager={true} /></div>
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a>›<a href="/cars">Cars</a>›<span style="color:#fff">{car.name}</span></nav>
+    {car.category && <span class="tag">Legendary {car.category}</span>}
+    <h1 style="margin-top:14px">{car.name}</h1>
+    <p class="sub">{car.tagline || `${car.brand_name} ${car.name} ${car.year ?? ''}`}</p>
+    <div class="stats">
+      <div class="stat"><b>{val(car.engine)}</b><span>Engine</span></div>
+      <div class="stat"><b>{val(car.power)}</b><span>Power</span></div>
+      <div class="stat"><b>{val(car.efficiency)}</b><span>Efficiency</span></div>
+    </div>
+    <div class="muted" style="font-size:.85rem">From</div>
+    <div class="price">{money(car.price)}</div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap">
+      <a class="btn red" href={`/book-test-drive?car=${car.slug}`}>Book Test Drive →</a>
+      <a class="btn" href="/contact">Get Quote</a>
+      <a class="btn" href={`/3d-explorer?car=${car.slug}`}>3D View</a>
+    </div>
+  </div>
+</section>
+<div class="wrap" style="margin-top:-8px;padding-top:28px">
+  <nav class="tabs" aria-label="Vehicle sections" role="tablist">
+    {TABS.map((t) => (
+      <a href={`/cars/${car.slug}/${t}`} class={tab===t?'on':''} role="tab" aria-selected={tab===t}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d={icons[t]} /></svg>{labels[t]}
+      </a>
+    ))}
+  </nav>
+  <div class="panel" id="panel"><slot /></div>
+</div>

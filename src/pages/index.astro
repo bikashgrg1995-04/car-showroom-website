@@ -1,0 +1,31 @@
+---
+import Base from '../layouts/Base.astro';
+import Img from '../components/Img.astro';
+import { all, getSettings, val } from '../lib/db';
+const car = (await all(`SELECT c.*, b.name AS brand_name FROM cars c JOIN brands b ON b.id=c.brand_id WHERE c.published=1 ORDER BY c.featured DESC, c.id LIMIT 1`))[0];
+const s = await getSettings();
+---
+<Base title="Home" active="home">
+  <section class="hero" style="min-height:calc(100vh - 72px)">
+    <div class="bg">{car && <Img k={car.hero_key} alt={car.name} w={2000} eager={true} />}</div>
+    <div class="wrap" style="display:grid;grid-template-columns:minmax(0,420px) 1fr">
+      {car ? (
+      <div class="glass dark pad panel">
+        <span class="eyebrow">{car.category ? `Legendary ${car.category}` : 'Featured'}</span>
+        <h1 style="font-size:2.4rem;margin:14px 0 6px">{car.brand_name} {car.name}</h1>
+        <p class="muted" style="font-style:italic;font-size:1.15rem">{car.tagline || ''}</p>
+        <div class="grid g2" style="margin:22px 0;gap:14px">
+          <div class="stat"><b>{val(car.engine)}</b><span>Engine</span></div><div class="stat"><b>{val(car.power)}</b><span>Power</span></div>
+          <div class="stat"><b>{val(car.drivetrain)}</b><span>Drivetrain</span></div><div class="stat"><b>{val(car.efficiency)}</b><span>Efficiency</span></div>
+        </div>
+        <div style="display:grid;gap:10px"><a class="btn red" href={`/3d-explorer?car=${car.slug}`}>Explore in 3D →</a><a class="btn" href={`/cars/${car.slug}`}>View Details →</a></div>
+      </div>) : <div class="glass pad">No vehicles published yet.</div>}
+    </div>
+  </section>
+  <section class="wrap sec">
+    <div class="grid g4">
+      {[['Browse the Range','Every model, filterable.','/cars'],['3D Explorer','Rotate and inspect.','/3d-explorer'],['Compare','Side by side.','/compare'],['Book a Test Drive','Pick a car and a date.','/book-test-drive']].map(([t,d,h]) =>
+        <a href={h} class="glass pad reveal"><h3>{t}</h3><p class="muted" style="font-size:.88rem;margin-top:6px">{d}</p><span style="color:var(--red)">→</span></a>)}
+    </div>
+  </section>
+</Base>

@@ -1,0 +1,42 @@
+---
+import Img from '../Img.astro';
+import CarDiagram from '../CarDiagram.astro';
+const { features } = Astro.props;
+const cats = [...new Set(features.map((f:any)=>f.category))] as string[];
+const first = features[0];
+---
+{features.length === 0 ? <p class="glass pad muted">No features added for this vehicle yet.</p> :
+<div class="explorer" id="fx" data-items={JSON.stringify(features.map((f:any)=>({id:f.id,name:f.name,cat:f.category,desc:f.description,specs:f.specs,benefit:f.benefit,zone:f.zone,verified:!!f.verified})))}>
+  <aside class="glass dark pad catlist" style="max-height:640px;overflow:auto">
+    {cats.map(c => (<><h4>{c}</h4>{features.filter((f:any)=>f.category===c).map((f:any)=><button class={`fbtn ${f.id===first.id?'on':''}`} data-id={f.id}>{f.name}<span>›</span></button>)}</>))}
+  </aside>
+  <div class="stage">
+    <div class="glass" style="padding:0;overflow:hidden">
+      <div class="viz" style="position:relative">
+        {features.map((f:any) => <div class="fimg" data-id={f.id} style={f.id===first.id?'':'display:none'} ><Img k={f.image_key} alt={f.name} w={1000} cls="cover" /></div>)}
+        <div class="glass dark" style="position:absolute;right:14px;bottom:14px;width:210px;padding:10px"><CarDiagram zone={first.zone} /></div>
+      </div>
+    </div>
+    <div class="glass pad" aria-live="polite">
+      <span class="eyebrow" id="f-cat">{first.category}</span>
+      <h2 id="f-name" style="margin:14px 0 10px">{first.name}</h2>
+      <span class="sample" id="f-sample" style={first.verified?'display:none':''}>Sample content</span>
+      <p class="muted" id="f-desc" style="margin:12px 0">{first.description || 'Description will be added.'}</p>
+      <h3 style="font-size:.78rem;letter-spacing:.16em;text-transform:uppercase;color:var(--silver);margin-top:18px">Specifications</h3>
+      <p id="f-specs" style="margin:6px 0">{first.specs || '—'}</p>
+      <h3 style="font-size:.78rem;letter-spacing:.16em;text-transform:uppercase;color:var(--silver);margin-top:18px">Driver benefit</h3>
+      <ul class="benefits"><li id="f-benefit">{first.benefit || '—'}</li></ul>
+    </div>
+  </div>
+</div>}
+<script is:inline>
+(()=>{const root=document.getElementById('fx');if(!root)return;const items=JSON.parse(root.dataset.items);
+const $=id=>document.getElementById(id);
+root.addEventListener('click',e=>{const b=e.target.closest('.fbtn');if(!b)return;const it=items.find(x=>x.id==b.dataset.id);
+ root.querySelectorAll('.fbtn').forEach(x=>x.classList.toggle('on',x===b));
+ root.querySelectorAll('.fimg').forEach(x=>x.style.display=x.dataset.id==it.id?'':'none');
+ $('f-cat').textContent=it.cat;$('f-name').textContent=it.name;$('f-desc').textContent=it.desc||'Description will be added.';
+ $('f-specs').textContent=it.specs||'—';$('f-benefit').textContent=it.benefit||'—';$('f-sample').style.display=it.verified?'none':'';
+ root.querySelectorAll('[data-zone]').forEach(x=>x.classList.toggle('on',x.dataset.zone===it.zone));
+ if(innerWidth<1100)$('f-name').scrollIntoView({behavior:'smooth',block:'center'});});})();
+</script>

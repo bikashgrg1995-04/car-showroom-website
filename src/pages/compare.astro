@@ -1,0 +1,21 @@
+---
+import Base from '../layouts/Base.astro';
+import Img from '../components/Img.astro';
+import { all, money, val } from '../lib/db';
+const cars = await all(`SELECT c.*, b.name AS brand_name FROM cars c JOIN brands b ON b.id=c.brand_id WHERE c.published=1 ORDER BY c.id`);
+const u = Astro.url.searchParams;
+const picked = ['a','b','c'].map(k => cars.find((c:any)=>c.slug===u.get(k))).filter(Boolean) as any[];
+const rows: [string,(c:any)=>string][] = [['Year',c=>val(c.year)],['Category',c=>val(c.category)],['Fuel',c=>val(c.fuel)],['Engine',c=>val(c.engine)],['Power',c=>val(c.power)],['Torque',c=>val(c.torque)],['Transmission',c=>val(c.transmission)],['Drivetrain',c=>val(c.drivetrain)],['Efficiency',c=>val(c.efficiency)],['Price',c=>money(c.price)]];
+---
+<Base title="Compare" active="compare">
+  <section class="wrap sec">
+    <span class="eyebrow">Compare</span><h2 style="margin:12px 0 22px">Compare Cars</h2>
+    <form method="get" class="glass pad" style="display:flex;gap:14px;flex-wrap:wrap;align-items:end;margin-bottom:24px">
+      {['a','b','c'].map((k,i)=>(<div class="field" style="margin:0;min-width:200px;flex:1"><label>Car {i+1}</label><select name={k}><option value="">—</option>{cars.map((c:any)=><option value={c.slug} selected={u.get(k)===c.slug}>{c.brand_name} {c.name}</option>)}</select></div>))}
+      <button class="btn red" type="submit">Compare →</button>
+    </form>
+    {picked.length < 2 ? <p class="muted">Choose at least two vehicles.</p> :
+    <div class="glass scroll-x"><table class="tbl"><thead><tr><th></th>{picked.map(c=><th style="width:30%"><div class="ar169" style="margin-bottom:10px"><Img k={c.card_key||c.hero_key} alt={c.name} w={600} /></div><span style="color:#fff;font-size:1rem;letter-spacing:0;text-transform:none">{c.brand_name} {c.name}</span></th>)}</tr></thead>
+    <tbody>{rows.map(([l,f])=><tr><td class="muted">{l}</td>{picked.map(c=><td>{f(c)}</td>)}</tr>)}</tbody></table></div>}
+  </section>
+</Base>

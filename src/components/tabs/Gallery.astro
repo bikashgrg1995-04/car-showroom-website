@@ -1,0 +1,42 @@
+---
+import Img from '../Img.astro';
+import { img } from '../../lib/db';
+const { items } = Astro.props;
+const cats = ['All','Exterior','Interior','Details','Engine','Lifestyle'];
+const data = items.map((g:any)=>({src:img(g.image_key,1800),thumb:img(g.image_key,300),title:g.title||'',cat:g.category}));
+---
+{items.length === 0 ? <p class="glass pad muted">No gallery images uploaded for this vehicle yet.</p> :
+<div id="gx" data-items={JSON.stringify(data)}>
+  <div class="pills" style="margin-bottom:20px">{cats.map((c,i)=><button class={`pill ${i===0?'on':''}`} data-cat={c}>{c}</button>)}</div>
+  <div class="stagebig" id="g-stage">
+    <div id="g-main" style="width:100%;height:100%;transition:opacity .35s"></div>
+    <button class="ctl" id="g-prev" style="left:18px;top:50%;transform:translateY(-50%)" aria-label="Previous">‹</button>
+    <button class="ctl" id="g-next" style="right:18px;top:50%;transform:translateY(-50%)" aria-label="Next">›</button>
+    <button class="ctl" id="g-full" style="right:18px;top:18px" aria-label="Fullscreen">⛶</button>
+    <div class="counter" id="g-count"></div>
+  </div>
+  <div class="thumbs" id="g-thumbs"></div>
+  <div class="masonry" id="g-grid" style="margin-top:26px"></div>
+  <div class="lightbox" id="lb"><button class="ctl btn x" id="lb-x" aria-label="Close">✕</button><button class="btn" id="lb-p" style="position:absolute;left:20px">‹</button><img id="lb-i" alt="" /><button class="btn" id="lb-n" style="position:absolute;right:20px">›</button></div>
+</div>}
+<script is:inline>
+(()=>{const root=document.getElementById('gx');if(!root)return;const all=JSON.parse(root.dataset.items);
+let list=all,i=0;const $=id=>document.getElementById(id);
+const ph='<div class="ph">No image</div>';
+const node=(g,full)=>g.src?`<img src="${full?g.src:g.thumb||g.src}" alt="${g.title}" loading="lazy">`:ph;
+function show(n){i=(n+list.length)%list.length;const m=$('g-main');m.style.opacity=0;setTimeout(()=>{m.innerHTML=node(list[i],true);m.firstChild.style.cssText='width:100%;height:100%;object-fit:cover';m.style.opacity=1},150);
+ $('g-count').textContent=String(i+1).padStart(2,'0')+' / '+String(list.length).padStart(2,'0');
+ [...$('g-thumbs').children].forEach((t,k)=>t.classList.toggle('on',k===i));}
+function render(){$('g-thumbs').innerHTML=list.map((g,k)=>`<button data-k="${k}" class="${k===0?'on':''}">${node(g)}</button>`).join('');
+ $('g-grid').innerHTML=list.map((g,k)=>`<figure data-k="${k}">${node(g,true)}<figcaption>${g.title||g.cat}</figcaption></figure>`).join('');
+ if(list.length){show(0)}else{$('g-main').innerHTML='<div class="ph">No images in this category</div>';$('g-count').textContent='00 / 00'}}
+root.querySelectorAll('.pill').forEach(p=>p.addEventListener('click',()=>{root.querySelectorAll('.pill').forEach(x=>x.classList.toggle('on',x===p));list=p.dataset.cat==='All'?all:all.filter(g=>g.cat===p.dataset.cat);render();}));
+$('g-prev').onclick=()=>show(i-1);$('g-next').onclick=()=>show(i+1);
+$('g-thumbs').onclick=e=>{const b=e.target.closest('button');if(b)show(+b.dataset.k)};
+const lb=$('lb');const openLb=k=>{i=k;$('lb-i').src=list[i].src||'';lb.classList.add('open')};
+$('g-grid').onclick=e=>{const f=e.target.closest('figure');if(f)openLb(+f.dataset.k)};
+$('g-full').onclick=()=>openLb(i);$('lb-x').onclick=()=>lb.classList.remove('open');
+$('lb-p').onclick=()=>openLb((i-1+list.length)%list.length);$('lb-n').onclick=()=>openLb((i+1)%list.length);
+addEventListener('keydown',e=>{if(e.key==='Escape')lb.classList.remove('open');if(!lb.classList.contains('open'))return;if(e.key==='ArrowRight')$('lb-n').click();if(e.key==='ArrowLeft')$('lb-p').click()});
+render();})();
+</script>

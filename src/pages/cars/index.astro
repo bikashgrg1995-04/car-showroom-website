@@ -1,0 +1,44 @@
+---
+import Base from '../../layouts/Base.astro';
+import CarCard from '../../components/CarCard.astro';
+import { all } from '../../lib/db';
+const q = (Astro.url.searchParams.get('q') || '').trim();
+let sql = `SELECT c.*, b.name AS brand_name FROM cars c JOIN brands b ON b.id=c.brand_id WHERE c.published=1`;
+const binds: string[] = [];
+if (q) { sql += ` AND (c.name LIKE ? OR b.name LIKE ? OR c.category LIKE ?)`; binds.push(`%${q}%`, `%${q}%`, `%${q}%`); }
+sql += ' ORDER BY c.featured DESC, c.id';
+const cars = await all(sql, ...binds);
+const cats = [...new Set(cars.map((c:any)=>c.category).filter(Boolean))] as string[];
+const fuels = [...new Set(cars.map((c:any)=>c.fuel).filter(Boolean))] as string[];
+const brands = [...new Set(cars.map((c:any)=>c.brand_name))] as string[];
+---
+<Base title="Cars" active="cars">
+  <section class="hero" style="min-height:260px"><div class="bg"></div><div class="wrap"><span class="eyebrow">Our range</span><h1 style="margin:14px 0">{q ? `Results for “${q}”` : 'Find Your Perfect Car'}</h1><p class="sub muted">Innovation. Performance. Elegance.</p></div></section>
+  <div class="wrap sec">
+    <div class="grid listing" style="grid-template-columns:260px 1fr;gap:24px">
+      <aside class="glass pad filters">
+        <h3>Filter Cars</h3>
+        <h4>Brand</h4>{brands.map(b=><label class="chk"><input type="checkbox" data-f="brand" value={b} checked />{b}</label>)}
+        <h4>Category</h4>{cats.map(c=><label class="chk"><input type="checkbox" data-f="cat" value={c} />{c}</label>)}
+        <h4>Fuel</h4>{fuels.map(c=><label class="chk"><input type="checkbox" data-f="fuel" value={c} />{c}</label>)}
+        <button class="btn block sm" id="reset" style="margin-top:18px">Reset</button>
+      </aside>
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;gap:12px;flex-wrap:wrap">
+          <span class="muted" id="count">{cars.length} vehicles</span>
+          <select class="in" style="width:auto" id="sort" aria-label="Sort"><option value="pop">Sort by: Popularity</option><option value="lo">Price: Low to High</option><option value="hi">Price: High to Low</option></select>
+        </div>
+        <div class="grid g3" id="cars">{cars.map((c:any)=><CarCard car={c} />)}</div>
+        {cars.length === 0 && <p class="glass pad muted">No vehicles match your search.</p>}
+      </div>
+    </div>
+  </div>
+  <script is:inline>
+  (()=>{const box=document.getElementById('cars');const cards=[...box.children];
+  const vals=k=>[...document.querySelectorAll(`[data-f=${k}]:checked`)].map(x=>x.value);
+  function apply(){const cat=vals('cat'),fuel=vals('fuel');let n=0;cards.forEach(c=>{const ok=(!cat.length||cat.includes(c.dataset.cat))&&(!fuel.length||fuel.includes(c.dataset.fuel));c.style.display=ok?'':'none';if(ok)n++});document.getElementById('count').textContent=n+' vehicles'}
+  document.querySelectorAll('[data-f]').forEach(i=>i.onchange=apply);
+  document.getElementById('reset').onclick=()=>{document.querySelectorAll('[data-f=cat],[data-f=fuel]').forEach(i=>i.checked=false);apply()};
+  document.getElementById('sort').onchange=e=>{const v=e.target.value;const s=[...cards];if(v!=='pop')s.sort((a,b)=>(v==='lo'?1:-1)*(a.dataset.price-b.dataset.price));s.forEach(c=>box.appendChild(c))};})();
+  </script>
+</Base>

@@ -1,0 +1,12 @@
+---
+import Base from '../layouts/Base.astro';
+import Img from '../components/Img.astro';
+import { all } from '../lib/db';
+const offers = await all(`SELECT o.*, c.slug AS car_slug FROM offers o LEFT JOIN cars c ON c.id=o.car_id WHERE o.active=1 ORDER BY o.id DESC`);
+---
+<Base title="Offers" active="offers">
+  <section class="wrap sec"><span class="eyebrow">Offers</span><h2 style="margin:12px 0 22px">Exclusive Offers</h2>
+    {offers.length===0 ? <p class="glass pad muted">No active offers right now.</p> :
+    <div class="grid g3">{offers.map((o:any)=>(<article class="glass reveal" style="overflow:hidden"><div class="ar169" style="border-radius:0"><Img k={o.image_key} alt={o.title} w={800} /></div><div class="pad">{o.tag && <span class="tag">{o.tag}</span>}<h3 style="margin:12px 0 6px">{o.title}</h3><p class="muted" style="font-size:.9rem">{o.description}</p>{o.valid_until && <p class="muted" style="font-size:.78rem;margin-top:8px">Valid until {o.valid_until}</p>}<a class="btn sm" style="margin-top:14px" href={o.car_slug?`/book-test-drive?car=${o.car_slug}`:'/contact'}>Claim offer →</a></div></article>))}</div>}
+  </section>
+</Base>

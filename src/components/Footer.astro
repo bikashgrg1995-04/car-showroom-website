@@ -1,0 +1,10 @@
+---
+const { site, tagline } = Astro.props;
+---
+<footer class="ftr">
+  <div class="wrap">
+    <div style="display:flex;align-items:center;gap:18px"><strong style="letter-spacing:.1em;text-transform:uppercase">{site}</strong><span class="script">{tagline || ''}</span></div>
+    <div class="muted" style="font-size:.85rem;display:flex;gap:22px;flex-wrap:wrap"><a href="/cars">Cars</a><a href="/offers">Offers</a><a href="/book-test-drive">Test Drive</a><a href="/contact">Contact</a></div>
+    <div class="muted" style="font-size:.78rem">© {new Date().getFullYear()} {site}</div>
+  </div>
+</footer>

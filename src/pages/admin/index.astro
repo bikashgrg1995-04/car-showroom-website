@@ -1,0 +1,32 @@
+---
+import Base from '../../layouts/Base.astro';
+import { all } from '../../lib/db';
+import { requireAdmin } from '../../lib/auth';
+const denied = requireAdmin(Astro.request);
+if (denied) return denied;
+const tds = await all(`SELECT t.*, c.name AS car FROM test_drives t LEFT JOIN cars c ON c.id=t.car_id ORDER BY t.id DESC LIMIT 50`);
+const msgs = await all(`SELECT * FROM contacts ORDER BY id DESC LIMIT 50`);
+const revs = await all(`SELECT r.*, c.name AS car FROM reviews r JOIN cars c ON c.id=r.car_id WHERE r.status='pending' ORDER BY r.id DESC`);
+const up = Astro.url.searchParams.get('uploaded');
+---
+<Base title="Admin">
+  <section class="wrap sec">
+    <span class="eyebrow">Admin</span><h2 style="margin:12px 0 22px">Dashboard</h2>
+    {up && <div class="notice">Uploaded. Use this key in the database: <b>{up}</b></div>}
+    <div class="glass pad" style="margin-bottom:22px"><h3>Upload image / 3D model to R2</h3>
+      <form method="post" action="/api/admin" enctype="multipart/form-data" style="display:flex;gap:12px;flex-wrap:wrap;margin-top:14px;align-items:end">
+        <input type="hidden" name="action" value="upload" />
+        <div class="field" style="margin:0"><label>Folder</label><input name="folder" value="cars/land-cruiser-300" /></div>
+        <div class="field" style="margin:0"><label>File</label><input type="file" name="file" required /></div>
+        <button class="btn red" type="submit">Upload</button>
+      </form></div>
+    <div class="glass pad" style="margin-bottom:22px"><h3>Pending reviews ({revs.length})</h3>
+      {revs.map((r:any)=>(<div style="padding:14px 0;border-top:1px solid var(--line)"><b>{r.display_name}</b> · {r.car} · {r.rating}★<p class="muted">{r.title} — {r.body}</p>
+        <form method="post" action="/api/admin" style="display:flex;gap:8px;margin-top:8px"><input type="hidden" name="id" value={r.id} /><button class="btn sm red" name="action" value="review-approve">Approve</button><button class="btn sm" name="action" value="review-reject">Reject</button></form></div>))}
+      {revs.length===0 && <p class="muted">None.</p>}</div>
+    <div class="glass pad scroll-x" style="margin-bottom:22px"><h3>Test drive requests</h3>
+      <table class="tbl"><thead><tr><th>Name</th><th>Phone</th><th>Car</th><th>When</th><th>Status</th><th></th></tr></thead><tbody>
+        {tds.map((t:any)=><tr><td>{t.name}</td><td>{t.phone}</td><td>{t.car||'—'}</td><td>{t.preferred_date} {t.preferred_time}</td><td>{t.status}</td><td><form method="post" action="/api/admin"><input type="hidden" name="id" value={t.id} /><button class="btn sm" name="action" value="td-done">Done</button></form></td></tr>)}</tbody></table></div>
+    <div class="glass pad"><h3>Messages</h3>{msgs.map((m:any)=><div style="padding:12px 0;border-top:1px solid var(--line)"><b>{m.name}</b> <span class="muted">{m.phone} {m.email}</span><p class="muted">{m.message}</p></div>)}{msgs.length===0 && <p class="muted">None.</p>}</div>
+  </section>
+</Base>

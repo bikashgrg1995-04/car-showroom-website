@@ -1,0 +1,22 @@
+---
+import { img } from '../lib/db';
+const { site, active = '', logo } = Astro.props;
+const links = [['Home','/','home'],['Cars','/cars','cars'],['3D Explorer','/3d-explorer','3d'],['Compare','/compare','compare'],['Offers','/offers','offers'],['About','/about','about'],['Contact','/contact','contact']];
+---
+<header class="hdr">
+  <div class="wrap">
+    <a href="/" class="brand">
+      {logo ? <img src={img(logo)!} alt="" /> : <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#C0C0C0" stroke-width="1.5"><path d="M3 15l2-6h14l2 6M3 15v4h3v-2h12v2h3v-4M3 15h18"/><circle cx="7.5" cy="15" r="1"/><circle cx="16.5" cy="15" r="1"/></svg>}
+      <span>{site}</span>
+    </a>
+    <nav class="nav" aria-label="Main">
+      {links.map(([l,h,k]) => <a href={h} class={active===k?'on':''} aria-current={active===k?'page':undefined}>{l}</a>)}
+    </nav>
+    <form class="search" action="/cars" method="get" role="search">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      <input name="q" placeholder="Search cars..." aria-label="Search cars" />
+    </form>
+    <a href="/book-test-drive" class="btn red sm">Book Test Drive →</a>
+    <button class="burger" aria-label="Menu">☰</button>
+  </div>
+</header>

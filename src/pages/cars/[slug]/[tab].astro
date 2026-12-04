@@ -1,0 +1,49 @@
+---
+import Base from '../../../layouts/Base.astro';
+import DetailShell from '../../../components/DetailShell.astro';
+import Overview from '../../../components/tabs/Overview.astro';
+import Specs from '../../../components/tabs/Specs.astro';
+import Features from '../../../components/tabs/Features.astro';
+import Gallery from '../../../components/tabs/Gallery.astro';
+import Safety from '../../../components/tabs/Safety.astro';
+import Reviews from '../../../components/tabs/Reviews.astro';
+import { all, one, TABS } from '../../../lib/db';
+
+const { slug, tab } = Astro.params;
+if (!TABS.includes(tab as any)) return Astro.redirect(`/cars/${slug}/overview`, 302);
+const car = await one(`SELECT c.*, b.name AS brand_name FROM cars c JOIN brands b ON b.id=c.brand_id WHERE c.slug=? AND c.published=1`, slug);
+if (!car) return new Response('Vehicle not found', { status: 404 });
+
+const id = car.id;
+let data: Record<string, any> = {};
+if (tab === 'overview') {
+  data.highlights = await all('SELECT * FROM car_highlights WHERE car_id=? ORDER BY sort', id);
+  data.gallery = await all('SELECT * FROM car_gallery WHERE car_id=? ORDER BY sort LIMIT 6', id);
+} else if (tab === 'specifications') {
+  data.specs = await all('SELECT * FROM car_specs WHERE car_id=? ORDER BY sort', id);
+  data.variants = await all('SELECT * FROM car_variants WHERE car_id=? ORDER BY sort', id);
+} else if (tab === 'features') {
+  data.features = await all('SELECT * FROM car_features WHERE car_id=? ORDER BY category, sort', id);
+} else if (tab === 'gallery') {
+  data.items = await all('SELECT * FROM car_gallery WHERE car_id=? ORDER BY sort', id);
+} else if (tab === 'safety') {
+  data.rating = await one('SELECT * FROM car_safety_rating WHERE car_id=?', id);
+  data.items = await all('SELECT * FROM car_safety WHERE car_id=? ORDER BY section, sort', id);
+} else if (tab === 'reviews') {
+  const sort = Astro.url.searchParams.get('sort') || 'recent';
+  const order = sort === 'high' ? 'rating DESC, created_at DESC' : sort === 'low' ? 'rating ASC, created_at DESC' : 'created_at DESC';
+  data.sort = sort;
+  data.reviews = await all(`SELECT * FROM reviews WHERE car_id=? AND status='approved' ORDER BY ${order}`, id);
+}
+const names: Record<string,string> = { overview:'Overview', specifications:'Specifications', features:'Features', gallery:'Gallery', safety:'Safety', reviews:'Reviews' };
+---
+<Base title={`${car.brand_name} ${car.name} – ${names[tab!]}`} active="cars" description={car.tagline}>
+  <DetailShell car={car} tab={tab}>
+    {tab === 'overview' && <Overview car={car} {...data} />}
+    {tab === 'specifications' && <Specs car={car} {...data} />}
+    {tab === 'features' && <Features car={car} {...data} />}
+    {tab === 'gallery' && <Gallery car={car} {...data} />}
+    {tab === 'safety' && <Safety car={car} {...data} />}
+    {tab === 'reviews' && <Reviews car={car} {...data} />}
+  </DetailShell>
+</Base>

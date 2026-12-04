@@ -1,0 +1,10 @@
+---
+import Base from '../layouts/Base.astro';
+import { getSettings } from '../lib/db';
+const s = await getSettings();
+---
+<Base title="About" active="about">
+  <section class="wrap sec"><span class="eyebrow">About</span><h2 style="margin:12px 0 22px">{s.site_name || 'Our Showroom'}</h2>
+    <div class="glass pad" style="max-width:820px"><p class="muted" style="white-space:pre-line">{s.about_text || 'Tell your story here. Set the "about_text" value in the settings table.'}</p></div>
+  </section>
+</Base>
