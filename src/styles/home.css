@@ -10,7 +10,6 @@ body.home .ftr{display:none}
 .view>img{width:100%;height:100%;object-fit:cover;pointer-events:none}
 .stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,.5),transparent 24%,transparent 76%,rgba(0,0,0,.45))}
 .fallback{position:absolute;inset:20%;color:#C0C0C0}
-.rotating .view{cursor:grab;touch-action:pan-y;transition:none}
 .dragging .view{transition:none;cursor:grabbing}
 .view>img.solo{display:none}
 .spot{left:var(--x);top:var(--y);transform-origin:9px 9px;position:absolute;display:none;align-items:center;gap:8px;transform:translate(-9px,-9px) scale(calc(1 / var(--z,1)));color:#fff;z-index:1}
@@ -18,15 +17,17 @@ body.home .ftr{display:none}
 .spot i,.pin i{display:block;width:18px;height:18px;border-radius:50%;background:var(--red);border:5px solid #fff;box-sizing:border-box;box-shadow:0 0 0 3px rgba(229,9,20,.7);animation:beat 1.6s infinite}
 .spot span{background:rgba(0,0,0,.75);border-radius:8px;padding:3px 10px;font-size:.75rem}
 @keyframes beat{50%{box-shadow:0 0 0 8px rgba(229,9,20,.28)}}
-/* Rotate: only the car, on a plain studio floor */
-.stage.rotating{background:radial-gradient(ellipse 45% 16% at 50% 68%,rgba(150,150,165,.22),transparent 70%),var(--bg)}
-.stage.rotating::after,.rotating .view>img.wide{display:none}
-.stage.rotating:not(:fullscreen) .view>img.solo{display:block;position:absolute;left:50%;top:50%;width:calc(var(--u)*877);aspect-ratio:877/422;object-fit:contain;transform:translate(-51.5%,-49%);filter:drop-shadow(0 0 18px rgba(160,160,175,.28))}
-@media (max-width:900px){.stage.rotating:not(:fullscreen) .view>img.solo{width:100%}}
+/* Rotate: 3D model on a plain studio floor */
+.stage.rotating{background:radial-gradient(ellipse 42% 30% at 50% 52%,rgba(150,150,170,.2),transparent 75%),var(--bg)}
+.stage.rotating::after,.rotating .view{display:none}
+.model3d{position:absolute;z-index:1;left:calc(var(--u)*400);right:calc(var(--u)*420);top:calc(var(--u)*100);bottom:calc(var(--u)*258)}
+.model3d model-viewer{display:block;width:100%;height:100%;background:transparent;--poster-color:transparent;cursor:grab}
+.model-note{position:absolute;left:50%;bottom:0;transform:translateX(-50%);white-space:nowrap;font-size:.72rem;color:var(--silver);pointer-events:none}
+.stage:fullscreen .model3d{inset:20px 20px 90px}
+@media (max-width:900px){.stage.rotating{min-height:340px}.model3d{inset:0 0 40px}.stage.rotating .tools{margin-top:300px}}
 
 /* Full screen: only the car */
 .stage:fullscreen{display:flex;align-items:center;justify-content:center;background:var(--bg)}
-.stage.rotating:fullscreen{background:radial-gradient(ellipse 45% 12% at 50% 80%,rgba(150,150,165,.22),transparent 70%),var(--bg)}
 .stage:fullscreen::after{display:none}
 .stage:fullscreen{overflow:hidden;touch-action:none;cursor:grab;user-select:none}
 .stage:fullscreen.dragging{cursor:grabbing}

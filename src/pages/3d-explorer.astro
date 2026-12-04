@@ -1,21 +1,20 @@
 ---
 import Base from '../layouts/Base.astro';
-import Img from '../components/Img.astro';
 import { all, img } from '../lib/db';
 const cars = await all(`SELECT c.*, b.name AS brand_name FROM cars c JOIN brands b ON b.id=c.brand_id WHERE c.published=1 ORDER BY c.featured DESC, c.id`);
 const slug = Astro.url.searchParams.get('car');
 const car = cars.find((c:any)=>c.slug===slug) || cars[0];
-const model = car?.model_key ? img(car.model_key) : null;
+const demo = !car?.model_key;
+const model = demo ? '/models/demo-suv.glb' : img(car.model_key);
 ---
 <Base title="3D Explorer" active="3d">
-  {model && <script is:inline type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js"></script>}
+  <script is:inline type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js"></script>
   <section class="wrap sec">
     <div class="sechead"><div><span class="eyebrow">3D Explorer</span><h2>{car ? `${car.brand_name} ${car.name}` : 'No vehicles'}</h2></div>
       <div class="pills">{cars.map((c:any)=><a class={`pill ${c.slug===car?.slug?'on':''}`} href={`/3d-explorer?car=${c.slug}`}>{c.name}</a>)}</div></div>
     <div class="glass" style="overflow:hidden;aspect-ratio:16/8;position:relative">
-      {model
-        ? <model-viewer src={model} camera-controls auto-rotate shadow-intensity="1" style="width:100%;height:100%;background:var(--bg)" alt={`3D model of ${car.name}`}></model-viewer>
-        : <><Img k={car?.hero_key} alt={car?.name} w={1800} cls="cover" /><div class="glass dark pad" style="position:absolute;left:24px;bottom:24px;max-width:360px"><b>3D model not uploaded yet</b><p class="muted" style="font-size:.85rem;margin-top:6px">Upload a .glb file to the R2 bucket and set <code>cars.model_key</code> for this vehicle to enable interactive 3D.</p></div></>}
+      <model-viewer src={model} camera-controls auto-rotate camera-orbit="35deg 76deg 105%" environment-image="neutral" exposure="1.15" shadow-intensity="1.2" style="width:100%;height:100%;background:var(--bg)" alt={demo ? 'Generic demo 3D car model' : `3D model of ${car.name}`}></model-viewer>
+      {demo && <div class="glass dark pad" style="position:absolute;left:16px;bottom:16px;max-width:320px;padding:12px 16px"><b>Demo 3D model</b><p class="muted" style="font-size:.8rem;margin-top:4px">A generic placeholder, not the actual vehicle.</p></div>}
     </div>
   </section>
 </Base>

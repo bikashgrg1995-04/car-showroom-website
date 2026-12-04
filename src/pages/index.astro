@@ -48,6 +48,8 @@ const tools = [['rotate', 'Rotate', I.rotate], ['zoom', 'Zoom', I.zoom], ['spots
 const spots = [['Front Grille', 35.3, 48, 'front', 21, 45], ['Wheels', 53.6, 61, 'wheels', 58.2, 72], ['Cabin', 62.5, 38, 'interior', 69, 21]];
 // Full screen shows a cut-out of the car without background; an R2 hero image is used as it is.
 const fullPhoto = img(car?.hero_key) || '/hero/car-full.webp';
+// 3D model: the car's own .glb from R2 when set, otherwise the generic demo model.
+const model = img(car?.model_key) || '/models/demo-suv.glb';
 // Hotspot positions on the side-panel diagram, in %.
 const pins: Record<string, [number, number]> = { front: [14, 61], side: [71, 50], rear: [93, 43], wheels: [41, 76], interior: [62, 34], roof: [62, 14], engine: [26, 46] };
 const slug = car?.slug;
@@ -65,6 +67,10 @@ const strip = [
         <img class="solo" src={fullPhoto} alt={`${car.brand_name} ${car.name}`} />
         <div class="fallback" hidden><CarDiagram zone="front" /></div>
         {spots.map(([l, x, y, z, fx, fy]) => <a class="spot" style={`--x:${x}%;--y:${y}%;--fx:${fx}%;--fy:${fy}%`} href={`/cars/${slug}/features`} data-zone={z}><i></i><span>{l}</span></a>)}
+      </div>
+
+      <div class="model3d" id="model3d" data-src={model} hidden>
+        <p class="model-note">{car.model_key ? 'Drag to rotate, scroll to zoom' : 'Demo 3D model · not the actual vehicle'}</p>
       </div>
 
       <div class="tools glass" role="toolbar" aria-label="View controls">
@@ -144,7 +150,7 @@ const strip = [
     photo.addEventListener('error', noPhoto);
     if (photo.complete && !photo.naturalWidth) noPhoto();
 
-    let zoom = 1, angle = 0, x = 0, y = 0;
+    let zoom = 1, x = 0, y = 0;
     const MAX = 5, pointers = new Map();
     const btn = (k) => stage.querySelector(`[data-tool="${k}"]`);
     const isFull = () => document.fullscreenElement === stage;
@@ -153,7 +159,7 @@ const strip = [
       // keep part of the car on screen
       const mx = view.offsetWidth * zoom / 2, my = view.offsetHeight * zoom / 2;
       x = clamp(x, -mx, mx); y = clamp(y, -my, my);
-      view.style.transform = `translate(${x}px, ${y}px) perspective(1400px) rotateY(${angle}deg) scale(${zoom})`;
+      view.style.transform = `translate(${x}px, ${y}px) scale(${zoom})`;
       view.style.setProperty('--z', zoom);
       btn('zoom').classList.toggle('on', zoom > 1);
     };
@@ -166,59 +172,64 @@ const strip = [
       if (zoom === 1) x = y = 0;
       apply();
     };
-    const reset = () => { zoom = 1; angle = x = y = 0; apply(); };
+    const is3d = () => stage.classList.contains('rotating');
+    const reset = () => {
+      zoom = 1; x = y = 0; apply();
+      if (viewer) { viewer.setAttribute('camera-orbit', VIEW); viewer.setAttribute('field-of-view', '28deg'); }
+    };
 
-    // Rotate: the car turns left and right by itself until the visitor drags it
-    const SWING = 28, LIMIT = 35;
-    let frame = 0;
-    const stopSpin = () => { cancelAnimationFrame(frame); frame = 0; };
-    const startSpin = () => {
-      stopSpin();
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      let start;
-      const tick = (now) => {
-        start ??= now;
-        angle = SWING * Math.sin((now - start) / 1100); apply();
-        frame = requestAnimationFrame(tick);
-      };
-      frame = requestAnimationFrame(tick);
+    // Rotate: swaps the photo for a 3D model that can be turned through 360 degrees
+    const box = document.getElementById('model3d');
+    const VIEW = '35deg 76deg 105%';
+    let viewer = null;
+    const loadViewer = () => {
+      if (viewer) return;
+      const lib = document.createElement('script');
+      lib.type = 'module';
+      lib.src = 'https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js';
+      lib.onerror = () => { box.querySelector('.model-note').textContent = '3D viewer could not load. Check the internet connection and reload.'; };
+      document.head.append(lib);
+      viewer = document.createElement('model-viewer');
+      const attrs = { src: box.dataset.src, alt: '3D car model', 'camera-controls': '', 'auto-rotate': '', 'auto-rotate-delay': '600', 'rotation-per-second': '22deg', 'camera-orbit': VIEW, 'min-camera-orbit': 'auto 35deg auto', 'max-camera-orbit': 'auto 90deg auto', 'field-of-view': '28deg', 'environment-image': 'neutral', exposure: '1.1', 'shadow-intensity': '1.2', 'shadow-softness': '.8', 'interaction-prompt': 'none', 'touch-action': 'none', 'disable-pan': '' };
+      Object.entries(attrs).forEach(([k, v]) => viewer.setAttribute(k, v));
+      box.prepend(viewer);
     };
     const setRotate = (on) => {
+      if (on) loadViewer();
       stage.classList.toggle('rotating', on);
+      box.hidden = !on;
       btn('rotate').classList.toggle('on', on);
-      stopSpin(); angle = 0;
-      if (!isFull()) x = y = 0;
-      apply();
-      if (on) startSpin();
+      reset();
     };
 
     stage.querySelector('.tools').addEventListener('click', (e) => {
       const b = e.target.closest('[data-tool]'); if (!b) return;
       const k = b.dataset.tool;
       if (k === 'rotate') setRotate(!stage.classList.contains('rotating'));
-      if (k === 'zoom') { zoom = zoom >= 1.9 ? 1 : zoom + 0.3; if (zoom === 1) x = y = 0; apply(); }
+      if (k === 'zoom' && is3d()) b.classList.toggle('on', viewer.getAttribute('field-of-view') === '28deg'), viewer.setAttribute('field-of-view', b.classList.contains('on') ? '17deg' : '28deg');
+      else if (k === 'zoom') { zoom = zoom >= 1.9 ? 1 : zoom + 0.3; if (zoom === 1) x = y = 0; apply(); }
+      if (k === 'spots' && is3d()) setRotate(false);
       if (k === 'spots') b.classList.toggle('on', stage.classList.toggle('spots'));
       if (k === 'full') document.fullscreenElement ? document.exitFullscreen() : stage.requestFullscreen?.();
       if (k === 'reset') { setRotate(false); stage.classList.remove('spots'); btn('spots').classList.remove('on'); reset(); }
     });
 
     document.addEventListener('fullscreenchange', () => {
-      pointers.clear(); reset();
+      pointers.clear(); if (!is3d()) reset();
       btn('full').classList.toggle('on', isFull());
       btn('full').querySelector('span').textContent = isFull() ? 'Exit' : 'Fullscreen';
     });
 
     // Full screen: mouse wheel zooms
     stage.addEventListener('wheel', (e) => {
-      if (!isFull()) return;
+      if (!isFull() || is3d()) return;
       e.preventDefault();
       zoomAt(zoom * Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0015)), e.clientX, e.clientY);
     }, { passive: false });
 
     // Drag moves the car (rotates it when Rotate is on); two fingers pinch to zoom
     stage.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0 || e.target.closest('a, .tools') || !(isFull() || stage.classList.contains('rotating'))) return;
-      stopSpin();
+      if (e.button !== 0 || e.target.closest('a, .tools') || !isFull() || is3d()) return;
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       stage.setPointerCapture(e.pointerId);
       stage.classList.add('dragging');
@@ -229,11 +240,8 @@ const strip = [
       const other = [...pointers].find(([id]) => id !== e.pointerId)?.[1];
       pointers.set(e.pointerId, now);
       if (other) {
-        if (!isFull()) return;
         const before = Math.hypot(last.x - other.x, last.y - other.y), after = Math.hypot(now.x - other.x, now.y - other.y);
         if (before) zoomAt(zoom * after / before, (now.x + other.x) / 2, (now.y + other.y) / 2);
-      } else if (stage.classList.contains('rotating')) {
-        angle = clamp(angle + (now.x - last.x) / 6, -LIMIT, LIMIT); apply();
       } else {
         x += now.x - last.x; y += now.y - last.y; apply();
       }
