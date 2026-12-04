@@ -45,7 +45,7 @@ const stats = car ? [
 ] : [];
 const tools = [['rotate', 'Rotate', I.rotate], ['zoom', 'Zoom', I.zoom], ['spots', 'Hotspots', I.target], ['full', 'Fullscreen', I.full], ['reset', 'Reset', I.reset]];
 // label, x/y on the home photo, zone, x/y on the full screen car photo (all in %)
-const spots = [['Front Grille', 33, 62, 'front', 19, 73], ['Wheels', 63, 70, 'wheels', 76, 92], ['Cabin', 62, 42, 'interior', 74, 27]];
+const spots = [['Front Grille', 35.3, 48, 'front', 21, 43], ['Wheels', 53.6, 61, 'wheels', 58.2, 71], ['Cabin', 62.5, 38, 'interior', 69, 18]];
 // Full screen shows a car-only crop; an R2 hero image is used as it is.
 const fullPhoto = img(car?.hero_key) || '/hero/car-full.webp';
 // Hotspot positions on the side-panel diagram, in %.
