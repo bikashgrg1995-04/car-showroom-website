@@ -1,23 +1,122 @@
 ---
 import Base from '../layouts/Base.astro';
 import { getSettings } from '../lib/db';
+import { SUBJECTS } from '../lib/contact';
+import '../styles/contact.css';
 const s = await getSettings();
-const info = [['Phone',s.phone],['Email',s.email],['Address',s.address],['Opening hours',s.hours]].filter(([,v])=>v);
+const site = s.site_name || 'Your Showroom';
+
+// Real details come from the settings table. Until then, obvious placeholders marked "Sample".
+const pick = (v: string | undefined, fallback: string) => ({ text: v?.trim() || fallback, sample: !v?.trim() });
+const phone = pick(s.phone, '+977 1 XXXXXXX');
+const email = pick(s.email, 'hello@example.com');
+const address = pick(s.address, 'New Baneshwor, Kathmandu');
+const hours = pick(s.hours, 'Mon – Sat: 9:00 AM – 8:00 PM; Sunday: 10:00 AM – 6:00 PM');
+const [hours1, ...hoursRest] = hours.text.split(/[;\n]/).map((t) => t.trim()).filter(Boolean);
+
+const cards = [
+  { icon: 'phone', title: 'Call Us', main: phone, note: 'During business hours', href: phone.sample ? null : `tel:${phone.text.replace(/[^+\d]/g, '')}` },
+  { icon: 'mail', title: 'Email Us', main: email, note: 'Write to us any time', href: email.sample ? null : `mailto:${email.text}` },
+  { icon: 'pin', title: 'Our Location', main: address, note: 'Visit the showroom', href: '#map' },
+  { icon: 'clock', title: 'Business Hours', main: { text: hours1, sample: hours.sample }, note: hoursRest.join(' · '), href: null },
+];
+const icons: Record<string, string> = {
+  phone: '<path d="M5 3h4l2 5-2.5 1.5a11 11 0 006 6L16 13l5 2v4a2 2 0 01-2 2A16 16 0 013 5a2 2 0 012-2z"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+  pin: '<path d="M12 21s7-6.2 7-11.5a7 7 0 10-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
+  grid: '<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>',
+  chat: '<path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 10.5h.01M12 10.5h.01M16 10.5h.01"/>',
+  send: '<path d="M21 3L3 10.500l7 2.500 2.500 7zM21 3L10 13"/>',
+};
+const faqs = [
+  ['Can I book a test drive online?', 'Yes. Send a request from the Book Test Drive page and the team will confirm the date and time with you.'],
+  ['What documents are required for purchase?', 'It depends on the vehicle and how you pay. Send us a message and the team will confirm the list.'],
+  ['Do you offer financing options?', 'Send us a message with the car you are interested in to ask about current finance options.'],
+  ['Is after-sales service available?', 'Contact the showroom to ask about servicing, parts and warranty for your car.'],
+];
+const q = encodeURIComponent(address.text);
 ---
 <Base title="Contact" active="contact">
-  <section class="wrap sec"><span class="eyebrow">Contact</span><h2 style="margin:12px 0 22px">Visit or Contact Us</h2>
-    <div class="split">
-      <form class="glass pad ajax" method="post" action="/api/contact">
-        <div class="grid g2"><div class="field"><label>Name</label><input name="name" required /></div><div class="field"><label>Phone</label><input name="phone" /></div></div>
-        <div class="field"><label>Email</label><input name="email" type="email" /></div>
-        <div class="field"><label>Message</label><textarea name="message" required></textarea></div>
-        <button class="btn red" type="submit">Send Message →</button><p class="msg muted" style="margin-top:10px" aria-live="polite"></p>
-      </form>
-      <div class="glass pad">{info.length ? info.map(([l,v])=><div style="margin-bottom:16px"><div class="muted" style="font-size:.75rem;letter-spacing:.14em;text-transform:uppercase">{l}</div>{v}</div>) : <p class="muted">Add phone, email, address and hours to the settings table.</p>}</div>
+  <div class="contact">
+    <section class="c-hero">
+      <img src="/hero/contact-hero.webp" alt="Two SUVs parked outside a lit showroom in the evening" />
+      <div class="c-wrap">
+        <span class="c-kicker">Get in touch</span>
+        <h1>Contact <em>Us</em></h1>
+        <p>We’re here to help! Reach out to us for inquiries, support, or to book a test drive.</p>
+        <a class="btn red" href="#message">Let’s Talk →</a>
+      </div>
+    </section>
+
+    <div class="c-wrap">
+      <ul class="c-cards">
+        {cards.map((c) => {
+          const El = c.href ? 'a' : 'div';
+          return (
+            <li>
+              <El class="glass c-card" href={c.href ?? undefined}>
+                <span class="c-ico"><svg viewBox="0 0 24 24" aria-hidden="true" set:html={icons[c.icon]} /></span>
+                <span class="c-txt">
+                  <b>{c.title}</b>
+                  <strong>{c.main.text}</strong>
+                  {c.note && <small>{c.note}</small>}
+                  {c.main.sample && <i class="sample">Sample</i>}
+                </span>
+              </El>
+            </li>
+          );
+        })}
+      </ul>
+
+      <section class="glass c-message" id="message">
+        <div class="c-form">
+          <span class="c-kicker">Send us a message</span>
+          <h2>We’d Love to Hear From You</h2>
+          <p class="muted">Fill out the form below and we’ll get back to you as soon as possible.</p>
+          <form class="ajax" method="post" action="/api/contact">
+            <div class="c-row">
+              <label class="c-in"><svg viewBox="0 0 24 24" aria-hidden="true" set:html={icons.user} /><input name="name" placeholder="Your Name *" aria-label="Your name" autocomplete="name" maxlength="80" required /></label>
+              <label class="c-in"><svg viewBox="0 0 24 24" aria-hidden="true" set:html={icons.mail} /><input name="email" type="email" placeholder="Your Email *" aria-label="Your email" autocomplete="email" maxlength="120" required /></label>
+            </div>
+            <label class="c-in"><svg viewBox="0 0 24 24" aria-hidden="true" set:html={icons.grid} />
+              <select name="subject" aria-label="Subject">
+                <option value="">Select Subject</option>
+                {SUBJECTS.map((t) => <option>{t}</option>)}
+              </select>
+            </label>
+            <label class="c-in area"><svg viewBox="0 0 24 24" aria-hidden="true" set:html={icons.chat} /><textarea name="message" placeholder="Your Message *" aria-label="Your message" maxlength="1900" required></textarea></label>
+            <button class="btn red block" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true" set:html={icons.send} />Send Message →</button>
+            <p class="msg muted" aria-live="polite"></p>
+          </form>
+        </div>
+        <div class="c-photo">
+          <img src="/hero/contact-showroom.webp" alt="Glass-fronted car showroom at dusk" loading="lazy" />
+          <p class="c-slogan">Drive the Future <span>Together</span></p>
+        </div>
+      </section>
+
+      <div class="c-bottom">
+        <section class="glass c-map" id="map">
+          <iframe title="Map of the showroom location" src={`https://www.google.com/maps?q=${q}&z=15&output=embed`} loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+          <div class="c-mapnote">
+            <b>{site}</b><span>{address.text}</span>
+            {address.sample && <i class="sample">Sample location</i>}
+            <a href={`https://www.google.com/maps/search/?api=1&query=${q}`} target="_blank" rel="noopener">View larger map</a>
+          </div>
+        </section>
+        <section class="glass c-faq">
+          <span class="c-kicker">Frequently asked questions</span>
+          {faqs.map(([question, answer]) => (
+            <details name="faq"><summary>{question}</summary><p>{answer}</p></details>
+          ))}
+        </section>
+      </div>
     </div>
-  </section>
+  </div>
   <script is:inline>
-  document.querySelectorAll('form.ajax').forEach(f=>f.addEventListener('submit',async e=>{e.preventDefault();const m=f.querySelector('.msg');m.textContent='Sending…';
-  try{const r=await fetch(f.action,{method:'POST',body:new FormData(f)});const j=await r.json();m.textContent=j.message;if(r.ok)f.reset()}catch{m.textContent='Network error.'}}));
+  document.querySelectorAll('form.ajax').forEach(f=>f.addEventListener('submit',async e=>{e.preventDefault();const m=f.querySelector('.msg'),b=f.querySelector('button');m.textContent='Sending…';b.disabled=true;
+  try{const r=await fetch(f.action,{method:'POST',body:new FormData(f)});const j=await r.json();m.textContent=j.message;if(r.ok)f.reset()}catch{m.textContent='Network error.'}finally{b.disabled=false}}));
   </script>
 </Base>
