@@ -18,8 +18,15 @@ body.home .ftr{display:none}
 .spot i,.pin i{display:block;width:18px;height:18px;border-radius:50%;background:var(--red);border:5px solid #fff;box-sizing:border-box;box-shadow:0 0 0 3px rgba(229,9,20,.7);animation:beat 1.6s infinite}
 .spot span{background:rgba(0,0,0,.75);border-radius:8px;padding:3px 10px;font-size:.75rem}
 @keyframes beat{50%{box-shadow:0 0 0 8px rgba(229,9,20,.28)}}
+/* Rotate: only the car, on a plain studio floor */
+.stage.rotating{background:radial-gradient(ellipse 45% 16% at 50% 68%,rgba(150,150,165,.22),transparent 70%),var(--bg)}
+.stage.rotating::after,.rotating .view>img.wide{display:none}
+.stage.rotating:not(:fullscreen) .view>img.solo{display:block;position:absolute;left:50%;top:50%;width:calc(var(--u)*877);aspect-ratio:877/422;object-fit:contain;transform:translate(-51.5%,-49%);filter:drop-shadow(0 0 18px rgba(160,160,175,.28))}
+@media (max-width:900px){.stage.rotating:not(:fullscreen) .view>img.solo{width:100%}}
+
 /* Full screen: only the car */
 .stage:fullscreen{display:flex;align-items:center;justify-content:center;background:var(--bg)}
+.stage.rotating:fullscreen{background:radial-gradient(ellipse 45% 12% at 50% 80%,rgba(150,150,165,.22),transparent 70%),var(--bg)}
 .stage:fullscreen::after{display:none}
 .stage:fullscreen{overflow:hidden;touch-action:none;cursor:grab;user-select:none}
 .stage:fullscreen.dragging{cursor:grabbing}

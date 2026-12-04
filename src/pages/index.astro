@@ -168,14 +168,38 @@ const strip = [
     };
     const reset = () => { zoom = 1; angle = x = y = 0; apply(); };
 
+    // Rotate: the car turns left and right by itself until the visitor drags it
+    const SWING = 28, LIMIT = 35;
+    let frame = 0;
+    const stopSpin = () => { cancelAnimationFrame(frame); frame = 0; };
+    const startSpin = () => {
+      stopSpin();
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      let start;
+      const tick = (now) => {
+        start ??= now;
+        angle = SWING * Math.sin((now - start) / 1100); apply();
+        frame = requestAnimationFrame(tick);
+      };
+      frame = requestAnimationFrame(tick);
+    };
+    const setRotate = (on) => {
+      stage.classList.toggle('rotating', on);
+      btn('rotate').classList.toggle('on', on);
+      stopSpin(); angle = 0;
+      if (!isFull()) x = y = 0;
+      apply();
+      if (on) startSpin();
+    };
+
     stage.querySelector('.tools').addEventListener('click', (e) => {
       const b = e.target.closest('[data-tool]'); if (!b) return;
       const k = b.dataset.tool;
-      if (k === 'rotate') { b.classList.toggle('on'); stage.classList.toggle('rotating'); }
+      if (k === 'rotate') setRotate(!stage.classList.contains('rotating'));
       if (k === 'zoom') { zoom = zoom >= 1.9 ? 1 : zoom + 0.3; if (zoom === 1) x = y = 0; apply(); }
       if (k === 'spots') b.classList.toggle('on', stage.classList.toggle('spots'));
       if (k === 'full') document.fullscreenElement ? document.exitFullscreen() : stage.requestFullscreen?.();
-      if (k === 'reset') { stage.classList.remove('rotating', 'spots'); ['rotate', 'spots'].forEach((n) => btn(n).classList.remove('on')); reset(); }
+      if (k === 'reset') { setRotate(false); stage.classList.remove('spots'); btn('spots').classList.remove('on'); reset(); }
     });
 
     document.addEventListener('fullscreenchange', () => {
@@ -194,6 +218,7 @@ const strip = [
     // Drag moves the car (rotates it when Rotate is on); two fingers pinch to zoom
     stage.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 || e.target.closest('a, .tools') || !(isFull() || stage.classList.contains('rotating'))) return;
+      stopSpin();
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       stage.setPointerCapture(e.pointerId);
       stage.classList.add('dragging');
@@ -208,7 +233,7 @@ const strip = [
         const before = Math.hypot(last.x - other.x, last.y - other.y), after = Math.hypot(now.x - other.x, now.y - other.y);
         if (before) zoomAt(zoom * after / before, (now.x + other.x) / 2, (now.y + other.y) / 2);
       } else if (stage.classList.contains('rotating')) {
-        angle = clamp(angle + (now.x - last.x) / 8, -22, 22); apply();
+        angle = clamp(angle + (now.x - last.x) / 6, -LIMIT, LIMIT); apply();
       } else {
         x += now.x - last.x; y += now.y - last.y; apply();
       }
