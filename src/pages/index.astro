@@ -144,28 +144,79 @@ const strip = [
     photo.addEventListener('error', noPhoto);
     if (photo.complete && !photo.naturalWidth) noPhoto();
 
-    let zoom = 1, angle = 0, drag = null;
-    const apply = () => view.style.transform = `perspective(1400px) rotateY(${angle}deg) scale(${zoom})`;
+    let zoom = 1, angle = 0, x = 0, y = 0;
+    const MAX = 5, pointers = new Map();
     const btn = (k) => stage.querySelector(`[data-tool="${k}"]`);
+    const isFull = () => document.fullscreenElement === stage;
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const apply = () => {
+      // keep part of the car on screen
+      const mx = view.offsetWidth * zoom / 2, my = view.offsetHeight * zoom / 2;
+      x = clamp(x, -mx, mx); y = clamp(y, -my, my);
+      view.style.transform = `translate(${x}px, ${y}px) perspective(1400px) rotateY(${angle}deg) scale(${zoom})`;
+      view.style.setProperty('--z', zoom);
+      btn('zoom').classList.toggle('on', zoom > 1);
+    };
+    // zoom while keeping the point under (cx, cy) in place
+    const zoomAt = (next, cx, cy) => {
+      next = clamp(next, 1, MAX);
+      const r = stage.getBoundingClientRect(), px = cx - r.left - r.width / 2, py = cy - r.top - r.height / 2;
+      x = px - (px - x) * next / zoom; y = py - (py - y) * next / zoom;
+      zoom = next;
+      if (zoom === 1) x = y = 0;
+      apply();
+    };
+    const reset = () => { zoom = 1; angle = x = y = 0; apply(); };
+
     stage.querySelector('.tools').addEventListener('click', (e) => {
       const b = e.target.closest('[data-tool]'); if (!b) return;
       const k = b.dataset.tool;
       if (k === 'rotate') { b.classList.toggle('on'); stage.classList.toggle('rotating'); }
-      if (k === 'zoom') { zoom = zoom >= 1.6 ? 1 : +(zoom + 0.3).toFixed(1); b.classList.toggle('on', zoom > 1); }
+      if (k === 'zoom') { zoom = zoom >= 1.9 ? 1 : zoom + 0.3; if (zoom === 1) x = y = 0; apply(); }
       if (k === 'spots') b.classList.toggle('on', stage.classList.toggle('spots'));
       if (k === 'full') document.fullscreenElement ? document.exitFullscreen() : stage.requestFullscreen?.();
-      if (k === 'reset') { zoom = 1; angle = 0; stage.classList.remove('rotating', 'spots'); ['rotate', 'zoom', 'spots'].forEach((n) => btn(n).classList.remove('on')); }
-      apply();
+      if (k === 'reset') { stage.classList.remove('rotating', 'spots'); ['rotate', 'spots'].forEach((n) => btn(n).classList.remove('on')); reset(); }
     });
+
     document.addEventListener('fullscreenchange', () => {
-      zoom = 1; angle = 0; btn('zoom').classList.remove('on'); apply();
-      const on = document.fullscreenElement === stage;
-      btn('full').classList.toggle('on', on);
-      btn('full').querySelector('span').textContent = on ? 'Exit' : 'Fullscreen';
+      pointers.clear(); reset();
+      btn('full').classList.toggle('on', isFull());
+      btn('full').querySelector('span').textContent = isFull() ? 'Exit' : 'Fullscreen';
     });
-    view.addEventListener('pointerdown', (e) => { if (stage.classList.contains('rotating') && !e.target.closest('a')) { drag = e.clientX - angle * 8; view.setPointerCapture(e.pointerId); } });
-    view.addEventListener('pointermove', (e) => { if (drag !== null) { angle = Math.max(-22, Math.min(22, (e.clientX - drag) / 8)); apply(); } });
-    ['pointerup', 'pointercancel'].forEach((n) => view.addEventListener(n, () => drag = null));
+
+    // Full screen: mouse wheel zooms
+    stage.addEventListener('wheel', (e) => {
+      if (!isFull()) return;
+      e.preventDefault();
+      zoomAt(zoom * Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0015)), e.clientX, e.clientY);
+    }, { passive: false });
+
+    // Drag moves the car (rotates it when Rotate is on); two fingers pinch to zoom
+    stage.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || e.target.closest('a, .tools') || !(isFull() || stage.classList.contains('rotating'))) return;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      stage.setPointerCapture(e.pointerId);
+      stage.classList.add('dragging');
+    });
+    stage.addEventListener('pointermove', (e) => {
+      const last = pointers.get(e.pointerId); if (!last) return;
+      const now = { x: e.clientX, y: e.clientY };
+      const other = [...pointers].find(([id]) => id !== e.pointerId)?.[1];
+      pointers.set(e.pointerId, now);
+      if (other) {
+        if (!isFull()) return;
+        const before = Math.hypot(last.x - other.x, last.y - other.y), after = Math.hypot(now.x - other.x, now.y - other.y);
+        if (before) zoomAt(zoom * after / before, (now.x + other.x) / 2, (now.y + other.y) / 2);
+      } else if (stage.classList.contains('rotating')) {
+        angle = clamp(angle + (now.x - last.x) / 8, -22, 22); apply();
+      } else {
+        x += now.x - last.x; y += now.y - last.y; apply();
+      }
+    });
+    ['pointerup', 'pointercancel'].forEach((n) => stage.addEventListener(n, (e) => {
+      pointers.delete(e.pointerId);
+      if (!pointers.size) stage.classList.remove('dragging');
+    }));
 
     const side = document.querySelector('.side');
     const show = (g, i) => {

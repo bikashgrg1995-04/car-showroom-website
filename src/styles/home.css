@@ -11,8 +11,9 @@ body.home .ftr{display:none}
 .stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,.5),transparent 24%,transparent 76%,rgba(0,0,0,.45))}
 .fallback{position:absolute;inset:20%;color:#C0C0C0}
 .rotating .view{cursor:grab;touch-action:pan-y;transition:none}
+.dragging .view{transition:none;cursor:grabbing}
 .view>img.solo{display:none}
-.spot{left:var(--x);top:var(--y);position:absolute;display:none;align-items:center;gap:8px;transform:translate(-9px,-9px);color:#fff;z-index:1}
+.spot{left:var(--x);top:var(--y);transform-origin:9px 9px;position:absolute;display:none;align-items:center;gap:8px;transform:translate(-9px,-9px) scale(calc(1 / var(--z,1)));color:#fff;z-index:1}
 .spots .spot{display:flex}
 .spot i,.pin i{display:block;width:18px;height:18px;border-radius:50%;background:var(--red);border:5px solid #fff;box-sizing:border-box;box-shadow:0 0 0 3px rgba(229,9,20,.7);animation:beat 1.6s infinite}
 .spot span{background:rgba(0,0,0,.75);border-radius:8px;padding:3px 10px;font-size:.75rem}
@@ -20,11 +21,13 @@ body.home .ftr{display:none}
 /* Full screen: only the car */
 .stage:fullscreen{display:flex;align-items:center;justify-content:center;background:var(--bg)}
 .stage:fullscreen::after{display:none}
-.stage:fullscreen .view{position:relative;inset:auto;flex:none;width:min(94vw,calc(82vh * 877 / 422));aspect-ratio:877/422;overflow:visible}
+.stage:fullscreen{overflow:hidden;touch-action:none;cursor:grab;user-select:none}
+.stage:fullscreen.dragging{cursor:grabbing}
+.stage:fullscreen .view{position:relative;inset:auto;flex:none;width:min(94vw,calc(82vh * 877 / 422));aspect-ratio:877/422;overflow:visible;transition:none;cursor:inherit}
 .stage:fullscreen .view>img.wide{display:none}
 .stage:fullscreen .view>img.solo{display:block;width:100%;height:100%;object-fit:contain;transform:none;filter:drop-shadow(0 0 18px rgba(160,160,175,.28))}
 .stage:fullscreen .spot{left:var(--fx);top:var(--fy)}
-.stage:fullscreen .tools{position:absolute;bottom:20px;margin:0}
+.stage:fullscreen .tools{position:absolute;z-index:5;bottom:20px;margin:0;cursor:default}
 
 .rail,.info,.side,.strip{position:absolute;z-index:3}
 .tools{position:absolute;z-index:2;left:calc(50% - var(--u)*315);bottom:calc(var(--u)*193);width:calc(var(--u)*630);height:calc(var(--u)*53);display:flex;align-items:center;justify-content:space-between;padding:0 calc(var(--u)*14);border-radius:999px}
@@ -103,7 +106,6 @@ body.home .ftr{display:none}
   body.home .nav{display:flex;position:static;flex-direction:row;background:none;border:0;padding:0;gap:calc(var(--u)*10);margin-left:calc(var(--u)*22);backdrop-filter:none;-webkit-backdrop-filter:none}
   body.home .nav a{padding:calc(var(--u)*13) calc(var(--u)*18);font-size:calc(var(--u)*16);font-weight:600;white-space:nowrap}
   body.home .nav a.on{color:var(--red)}
-  body.home .nav a[href="/cars"]::after{content:" ⌄";position:static;background:none}
   body.home .search{display:flex;width:calc(var(--u)*215);height:calc(var(--u)*43);padding:0 calc(var(--u)*16)}
   body.home .search input{font-size:calc(var(--u)*14)}
   body.home .theme{margin:0;width:calc(var(--u)*43);height:calc(var(--u)*43);flex-basis:calc(var(--u)*43)}
