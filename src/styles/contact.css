@@ -49,6 +49,7 @@ a.c-card:hover{transform:translateY(-4px);border-color:var(--red)}
 .c-slogan span{color:var(--red)}
 
 .c-bottom{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:12px;margin-top:12px}
+.c-bottom.solo{grid-template-columns:minmax(0,1fr)}
 .c-map{position:relative;min-height:200px;overflow:hidden;padding:4px;scroll-margin-top:84px}
 .c-map iframe{width:100%;height:100%;min-height:192px;border:0;border-radius:12px;display:block;background:var(--ph1)}
 .c-mapnote{position:absolute;top:12px;left:12px;display:flex;flex-direction:column;align-items:flex-start;gap:1px;max-width:220px;padding:8px 12px;border-radius:8px;background:#fff;color:#101114;box-shadow:0 8px 24px rgba(0,0,0,.35);font-size:.72rem}

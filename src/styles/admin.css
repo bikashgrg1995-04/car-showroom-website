@@ -48,3 +48,4 @@ body.adm.bare{display:grid;grid-template-columns:minmax(0,1fr);place-items:cente
 }
 .adm .tbl th{white-space:nowrap}
 .adm .tbl .actions.end{flex-wrap:nowrap}
+.adm .fields.two{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}

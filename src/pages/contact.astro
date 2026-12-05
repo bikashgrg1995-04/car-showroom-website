@@ -1,7 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import { getSettings } from '../lib/db';
-import { SUBJECTS } from '../lib/contact';
+import { CONTACT_DEFAULTS, hourLines, readFaqs, SUBJECTS } from '../lib/contact';
 import '../styles/contact.css';
 const s = await getSettings();
 const site = s.site_name || 'Your Showroom';
@@ -12,12 +12,14 @@ const phone = pick(s.phone, '+977 1 XXXXXXX');
 const email = pick(s.email, 'hello@example.com');
 const address = pick(s.address, 'New Baneshwor, Kathmandu');
 const hours = pick(s.hours, 'Mon – Sat: 9:00 AM – 8:00 PM; Sunday: 10:00 AM – 6:00 PM');
-const [hours1, ...hoursRest] = hours.text.split(/[;\n]/).map((t) => t.trim()).filter(Boolean);
+const [hours1, ...hoursRest] = hourLines(hours.text);
+const note = (k: keyof typeof CONTACT_DEFAULTS) => s[k] ?? CONTACT_DEFAULTS[k];
+const faqs = readFaqs(s.contact_faqs);
 
 const cards = [
-  { icon: 'phone', title: 'Call Us', main: phone, note: 'During business hours', href: phone.sample ? null : `tel:${phone.text.replace(/[^+\d]/g, '')}` },
-  { icon: 'mail', title: 'Email Us', main: email, note: 'Write to us any time', href: email.sample ? null : `mailto:${email.text}` },
-  { icon: 'pin', title: 'Our Location', main: address, note: 'Visit the showroom', href: '#map' },
+  { icon: 'phone', title: 'Call Us', main: phone, note: note('phone_note'), href: phone.sample ? null : `tel:${phone.text.replace(/[^+\d]/g, '')}` },
+  { icon: 'mail', title: 'Email Us', main: email, note: note('email_note'), href: email.sample ? null : `mailto:${email.text}` },
+  { icon: 'pin', title: 'Our Location', main: address, note: note('address_note'), href: '#map' },
   { icon: 'clock', title: 'Business Hours', main: { text: hours1, sample: hours.sample }, note: hoursRest.join(' · '), href: null },
 ];
 const icons: Record<string, string> = {
@@ -30,13 +32,7 @@ const icons: Record<string, string> = {
   chat: '<path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 10.5h.01M12 10.5h.01M16 10.5h.01"/>',
   send: '<path d="M21 3L3 10.500l7 2.500 2.500 7zM21 3L10 13"/>',
 };
-const faqs = [
-  ['Can I book a test drive online?', 'Yes. Send a request from the Book Test Drive page and the team will confirm the date and time with you.'],
-  ['What documents are required for purchase?', 'It depends on the vehicle and how you pay. Send us a message and the team will confirm the list.'],
-  ['Do you offer financing options?', 'Send us a message with the car you are interested in to ask about current finance options.'],
-  ['Is after-sales service available?', 'Contact the showroom to ask about servicing, parts and warranty for your car.'],
-];
-const q = encodeURIComponent(address.text);
+const q = encodeURIComponent(s.map_query?.trim() || address.text);
 ---
 <Base title="Contact" active="contact">
   <div class="contact">
@@ -45,7 +41,7 @@ const q = encodeURIComponent(address.text);
       <div class="c-wrap">
         <span class="c-kicker">Get in touch</span>
         <h1>Contact <em>Us</em></h1>
-        <p>We’re here to help! Reach out to us for inquiries, support, or to book a test drive.</p>
+        <p>{note('contact_intro')}</p>
         <a class="btn red" href="#message">Let’s Talk →</a>
       </div>
     </section>
@@ -95,21 +91,21 @@ const q = encodeURIComponent(address.text);
         </div>
       </section>
 
-      <div class="c-bottom">
+      <div class={`c-bottom ${faqs.length ? '' : 'solo'}`}>
         <section class="glass c-map" id="map">
           <iframe title="Map of the showroom location" src={`https://www.google.com/maps?q=${q}&z=15&output=embed`} loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
           <div class="c-mapnote">
             <b>{site}</b><span>{address.text}</span>
-            {address.sample && <i class="sample">Sample location</i>}
+            {address.sample && !s.map_query && <i class="sample">Sample location</i>}
             <a href={`https://www.google.com/maps/search/?api=1&query=${q}`} target="_blank" rel="noopener">View larger map</a>
           </div>
         </section>
-        <section class="glass c-faq">
+        {faqs.length > 0 && <section class="glass c-faq">
           <span class="c-kicker">Frequently asked questions</span>
           {faqs.map(([question, answer]) => (
             <details name="faq"><summary>{question}</summary><p>{answer}</p></details>
           ))}
-        </section>
+        </section>}
       </div>
     </div>
   </div>

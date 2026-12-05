@@ -1,0 +1,89 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import { DB, getSettings } from '../../lib/db';
+import { guard } from '../../lib/auth';
+import { CONTACT_DEFAULTS, hourLines, MAX_FAQS, readFaqs, type Faq } from '../../lib/contact';
+import { SAFE_URL } from '../../lib/entities';
+const user = await guard(Astro);
+if (user instanceof Response) return user;
+
+const SOCIAL = [['facebook', 'Facebook'], ['youtube', 'YouTube'], ['instagram', 'Instagram'], ['linkedin', 'LinkedIn']];
+let s = await getSettings();
+let [hours1 = '', ...rest] = hourLines(s.hours), hours2 = rest.join(', ');
+let faqs: Faq[] = readFaqs(s.contact_faqs), error = '';
+
+if (Astro.request.method === 'POST') {
+  const f = await Astro.request.formData();
+  const get = (k: string, max = 200) => String(f.get(k) ?? '').trim().slice(0, max);
+  const values: Record<string, string> = {
+    contact_intro: get('contact_intro', 300),
+    phone: get('phone', 40), phone_note: get('phone_note', 80),
+    email: get('email', 120), email_note: get('email_note', 80),
+    address: get('address'), address_note: get('address_note', 80), map_query: get('map_query'),
+  };
+  for (const [k] of SOCIAL) values[k] = get(k, 300);
+  hours1 = get('hours1', 80).replace(/;/g, ','); hours2 = get('hours2', 80).replace(/;/g, ',');
+  values.hours = [hours1, hours2].filter(Boolean).join('; ');
+  const entered: Faq[] = Array.from({ length: MAX_FAQS }, (_, i) => [get(`q${i}`, 160), get(`a${i}`, 600)] as Faq).filter(([q, a]) => q || a);
+  faqs = entered;
+  if (values.phone && !/^[+\d][\d\s()\/,.-]{4,}$/.test(values.phone)) error = 'Enter the phone number using digits, spaces, + and -.';
+  else if (values.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) error = 'Enter a valid email address.';
+  else if (SOCIAL.some(([k]) => values[k] && !SAFE_URL.test(values[k]))) error = 'Social links must start with https://';
+  else if (entered.some(([q, a]) => !q || !a)) error = 'Each FAQ needs both a question and an answer.';
+  if (!error) {
+    values.contact_faqs = JSON.stringify(entered);
+    await DB().batch(Object.entries(values).map(([k, v]) => DB().prepare('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').bind(k, v)));
+    return Astro.redirect('/admin/contact?ok=1', 303);
+  }
+  s = { ...s, ...values };
+}
+const note = (k: keyof typeof CONTACT_DEFAULTS) => s[k] ?? CONTACT_DEFAULTS[k];
+const rows = Array.from({ length: MAX_FAQS }, (_, i) => faqs[i] ?? ['', '']);
+const cards = [
+  ['Call Us', 'phone', 'Phone number', '+977 1 XXXXXXX', 'phone_note'],
+  ['Email Us', 'email', 'Email address', 'sales@yourshowroom.com', 'email_note'],
+  ['Our Location', 'address', 'Address', 'New Baneshwor, Kathmandu', 'address_note'],
+] as const;
+---
+<Admin title="Contact page" user={user} active="contact">
+  {Astro.url.searchParams.get('ok') && <div class="notice">Saved. The Contact page shows the change right away.</div>}
+  {error && <div class="notice bad" role="alert">{error}</div>}
+  <p class="actions" style="margin-bottom:14px"><a class="btn sm" href="/contact" target="_blank">View Contact page ↗</a><a class="btn sm" href="/admin/enquiries">Messages from visitors</a></p>
+  <form method="post">
+    <div class="box">
+      <h3>Contact details</h3>
+      {cards.map(([title, key, label, example, noteKey]) => (
+        <div class="fields two">
+          <div class="field"><label for={key}>{title}: {label}</label><input id={key} name={key} type={key === 'email' ? 'email' : 'text'} placeholder={example} value={s[key] ?? ''} /></div>
+          <div class="field"><label for={noteKey}>Small line below it</label><input id={noteKey} name={noteKey} maxlength="80" value={note(noteKey)} /></div>
+        </div>
+      ))}
+      <div class="fields two">
+        <div class="field"><label for="hours1">Business hours: first line</label><input id="hours1" name="hours1" maxlength="80" placeholder="Mon – Sat: 9:00 AM – 8:00 PM" value={hours1} /></div>
+        <div class="field"><label for="hours2">Business hours: second line</label><input id="hours2" name="hours2" maxlength="80" placeholder="Sunday: 10:00 AM – 6:00 PM" value={hours2} /></div>
+      </div>
+      <small class="muted">An empty phone, email, address or hours field shows example text marked “Sample” on the website.</small>
+    </div>
+    <div class="box">
+      <h3>Map and introduction</h3>
+      <div class="field"><label for="map_query">Map location (optional)</label><input id="map_query" name="map_query" maxlength="200" placeholder="Showroom name as on Google Maps, or 27.6915, 85.3420" value={s.map_query ?? ''} /><small>Leave empty to use the address above.</small></div>
+      <div class="field"><label for="contact_intro">Text below the “Contact Us” heading</label><textarea id="contact_intro" name="contact_intro" maxlength="300">{note('contact_intro')}</textarea></div>
+    </div>
+    <div class="box">
+      <h3>Social links</h3>
+      <div class="fields">{SOCIAL.map(([k, label]) => <div class="field"><label for={k}>{label}</label><input id={k} name={k} maxlength="300" placeholder="https://" value={s[k] ?? ''} /></div>)}</div>
+      <small class="muted">Icons appear in the website footer only for the links you add.</small>
+    </div>
+    <div class="box">
+      <h3>Frequently asked questions</h3>
+      {rows.map(([question, answer], i) => (
+        <div class="fields two">
+          <div class="field"><label for={`q${i}`}>Question {i + 1}</label><input id={`q${i}`} name={`q${i}`} maxlength="160" value={question} /></div>
+          <div class="field"><label for={`a${i}`}>Answer {i + 1}</label><textarea id={`a${i}`} name={`a${i}`} maxlength="600" style="min-height:42px;height:42px">{answer}</textarea></div>
+        </div>
+      ))}
+      <small class="muted">Clear both boxes to remove a question.</small>
+    </div>
+    <button class="btn red">Save Contact page</button>
+  </form>
+</Admin>
