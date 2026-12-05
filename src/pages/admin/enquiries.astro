@@ -1,0 +1,33 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import { all, run } from '../../lib/db';
+import { guard } from '../../lib/auth';
+import { clip } from '../../lib/http';
+const user = await guard(Astro);
+if (user instanceof Response) return user;
+if (Astro.request.method === 'POST') {
+  const f = await Astro.request.formData();
+  const [kind, act] = clip(f.get('action'), 20).split('-'), id = parseInt(clip(f.get('id'), 12));
+  const table = kind === 'td' ? 'test_drives' : kind === 'msg' ? 'contacts' : null;
+  if (table && act === 'done') await run(`UPDATE ${table} SET status='done' WHERE id=?`, id);
+  if (table && act === 'delete') await run(`DELETE FROM ${table} WHERE id=?`, id);
+  return Astro.redirect('/admin/enquiries', 303);
+}
+const drives = await all(`SELECT t.*, c.name AS car FROM test_drives t LEFT JOIN cars c ON c.id=t.car_id ORDER BY t.status='done', t.id DESC LIMIT 100`);
+const messages = await all(`SELECT * FROM contacts ORDER BY status='done', id DESC LIMIT 100`);
+const groups = [['Test drive requests', 'td', drives], ['Messages', 'msg', messages]] as [string, string, any[]][];
+---
+<Admin title="Enquiries" user={user} active="enquiries">
+  {groups.map(([title, kind, rows]) => (
+    <div class="box"><h3>{title}</h3>
+      {rows.length === 0 && <p class="muted">None yet.</p>}
+      {rows.map((r) => <div class="row-item">
+        <div><b>{r.name}</b> <span class="muted">{r.phone} {r.email} · {r.created_at}</span>
+          <p>{kind === 'td' ? [r.car ?? 'Any car', r.preferred_date, r.preferred_time, r.notes].filter(Boolean).join(' · ') : r.message}</p></div>
+        <div class="actions"><span class="role">{r.status}</span>
+          {r.status !== 'done' && <form method="post"><input type="hidden" name="id" value={r.id} /><button class="btn sm" name="action" value={`${kind}-done`}>Mark done</button></form>}
+          <form method="post" data-confirm="Delete this enquiry?"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="action" value={`${kind}-delete`} /><button class="btn sm ghost-red">Delete</button></form></div>
+      </div>)}
+    </div>
+  ))}
+</Admin>

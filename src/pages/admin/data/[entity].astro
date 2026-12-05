@@ -1,0 +1,112 @@
+---
+import Admin from '../../../layouts/Admin.astro';
+import { all, DB, one, run } from '../../../lib/db';
+import { guard } from '../../../lib/auth';
+import { clip } from '../../../lib/http';
+import { ENTITIES, readEntity } from '../../../lib/entities';
+const user = await guard(Astro);
+if (user instanceof Response) return user;
+const key = Astro.params.entity!;
+const e = Object.hasOwn(ENTITIES, key) ? ENTITIES[key] : null;
+if (!e) return new Response('Not found', { status: 404 });
+
+const q = Astro.url.searchParams;
+const cars = await all(`SELECT id,name FROM cars ORDER BY featured DESC, id`);
+const brands = await all(`SELECT id,name FROM brands ORDER BY name`);
+const refs: Record<string, any[]> = { cars, brands };
+const car: any = e.perCar ? (cars.find((c: any) => String(c.id) === q.get('car')) ?? cars[0]) : null;
+const idCol = e.onePerCar ? 'car_id' : 'id';
+const scope = e.perCar ? ' AND car_id=?' : '';
+const scoped = e.perCar ? [car?.id] : [];
+const back = (extra: string) => `/admin/data/${key}?${e.perCar ? `car=${car.id}&` : ''}${extra}`;
+
+let error = '', posted: FormData | null = null;
+if (Astro.request.method === 'POST' && (!e.perCar || car)) {
+  const f = await Astro.request.formData();
+  const id = parseInt(clip(f.get('id'), 12));
+  try {
+    if (clip(f.get('action'), 10) === 'delete') {
+      if (key === 'cars') {
+        // offers and test drive requests are kept, just unlinked; other car data is removed with the car
+        await DB().batch([
+          DB().prepare('UPDATE offers SET car_id=NULL WHERE car_id=?').bind(id),
+          DB().prepare('UPDATE test_drives SET car_id=NULL WHERE car_id=?').bind(id),
+          DB().prepare('DELETE FROM cars WHERE id=?').bind(id),
+        ]);
+      } else if (key === 'brands' && await one('SELECT 1 AS x FROM cars WHERE brand_id=?', id)) {
+        error = 'This brand still has cars. Move or delete those cars first.';
+      } else await run(`DELETE FROM ${e.table} WHERE ${idCol}=?${scope}`, id, ...scoped);
+      if (!error) return Astro.redirect(back('ok=deleted'), 303);
+    } else {
+      posted = f;
+      const result = readEntity(e, f);
+      if ('error' in result) error = result.error;
+      else {
+        const data: Record<string, any> = { ...result.values, ...(e.perCar ? { car_id: car.id } : {}) };
+        const cols = Object.keys(data), vals = Object.values(data);
+        const update = id && !e.onePerCar;
+        const statements = [];
+        // only one car is shown on the home page
+        if (key === 'cars' && data.featured) statements.push(DB().prepare('UPDATE cars SET featured=0 WHERE id!=?').bind(id || 0));
+        if (update) statements.push(DB().prepare(`UPDATE ${e.table} SET ${cols.map((c) => `${c}=?`).join(',')} WHERE id=?${scope}`).bind(...vals, id, ...scoped));
+        else statements.push(DB().prepare(`INSERT ${e.onePerCar ? 'OR REPLACE ' : ''}INTO ${e.table}(${cols.join(',')}) VALUES(${cols.map(() => '?').join(',')})`).bind(...vals));
+        await DB().batch(statements);
+        return Astro.redirect(back('ok=saved'), 303);
+      }
+    }
+  } catch (err: any) {
+    error = /UNIQUE/.test(String(err?.message)) ? 'That web address (slug) is already used.' : 'Could not save. Check the values and try again.';
+    console.error(err);
+  }
+}
+
+const rows = !e.perCar || car ? await all(`SELECT * FROM ${e.table} ${e.perCar ? 'WHERE car_id=?' : ''} ORDER BY ${e.order}`, ...scoped) : [];
+const editId = q.get('edit') ?? (posted ? String(posted.get('id') ?? '') : '');
+const editing: any = e.onePerCar ? rows[0] : rows.find((r: any) => String(r.id) === editId);
+const showForm = !!(editing || q.has('new') || posted || (e.onePerCar && car));
+const value = (f: any) => posted ? (f.type === 'bool' ? (posted.get(f.name) ? 1 : 0) : posted.get(f.name) ?? '') : editing ? editing[f.name] ?? '' : f.initial ?? '';
+const label = (name: string) => e.fields.find((f) => f.name === name)?.label ?? name;
+const cell = (row: any, name: string) => e.fields.find((f) => f.name === name)?.type === 'bool' ? (row[name] ? 'Yes' : 'No') : row[name] ?? '—';
+---
+<Admin title={e.title} user={user} active={key}>
+  {q.get('ok') && <div class="notice">{q.get('ok') === 'deleted' ? 'Deleted.' : 'Saved. The website shows the change right away.'}</div>}
+  {error && <div class="notice bad" role="alert">{error}</div>}
+  {e.perCar && <div class="pills" style="margin-bottom:14px">{cars.map((c: any) => <a class={`pill ${c.id === car?.id ? 'on' : ''}`} href={`/admin/data/${key}?car=${c.id}`}>{c.name}</a>)}</div>}
+  {e.perCar && !car ? <div class="box">Add a car first.</div> : (<>
+    {!showForm && <p style="margin-bottom:14px"><a class="btn red" href={back('new')}>+ Add {e.singular}</a></p>}
+    {key === 'cars' && brands.length === 0 && <div class="notice">Add a brand first.</div>}
+    {showForm && (
+      <form method="post" action={back('')} class="box">
+        <h3>{editing ? 'Edit' : 'Add'} {e.singular}</h3>
+        <input type="hidden" name="id" value={editing?.id ?? ''} />
+        <div class="fields">
+          {e.fields.map((f) => {
+            const type = f.type ?? 'text', v = value(f), id = `f-${f.name}`;
+            if (type === 'bool') return <label class="chk"><input type="checkbox" name={f.name} checked={!!v} /> {f.label}</label>;
+            return (
+              <div class={`field ${f.wide ? 'wide' : ''}`}>
+                <label for={id}>{f.label}{f.required ? ' *' : ''}</label>
+                {type === 'textarea' ? <textarea id={id} name={f.name} maxlength={f.max}>{v}</textarea>
+                  : type === 'select' ? <select id={id} name={f.name}>{f.options!.map((o) => <option selected={v === o}>{o}</option>)}</select>
+                  : type === 'ref' ? <select id={id} name={f.name} required={f.required}><option value="">—</option>{refs[f.ref!].map((r: any) => <option value={r.id} selected={String(v) === String(r.id)}>{r.name}</option>)}</select>
+                  : <input id={id} name={f.name} type={type === 'number' ? 'number' : type === 'date' ? 'date' : 'text'} step={type === 'number' ? 'any' : undefined} min={type === 'number' ? 0 : undefined} required={f.required} maxlength={f.max ?? 300} list={f.suggest ? `${id}-list` : undefined} value={v} />}
+                {f.suggest && <datalist id={`${id}-list`}>{f.suggest.map((o) => <option value={o} />)}</datalist>}
+                {f.hint && <small>{f.hint}</small>}
+              </div>
+            );
+          })}
+        </div>
+        <div class="actions"><button class="btn red" name="action" value="save">Save</button>{!e.onePerCar && <a class="btn" href={back('')}>Cancel</a>}</div>
+      </form>
+    )}
+    <div class="box flush">
+      {rows.length === 0 ? <p class="muted" style="padding:16px">Nothing added yet.</p> : (
+        <table class="tbl"><thead><tr>{e.list.map((c) => <th>{label(c)}</th>)}<th></th></tr></thead><tbody>
+          {rows.map((r: any) => <tr>{e.list.map((c) => <td class="clip">{cell(r, c)}</td>)}
+            <td><div class="actions end">{!e.onePerCar && <a class="btn sm" href={back(`edit=${r.id}`)}>Edit</a>}
+              <form method="post" action={back('')} data-confirm={key === 'cars' ? `Delete ${r.name} with all its features, specs, photos and reviews?` : `Delete this ${e.singular}?`}><input type="hidden" name="id" value={r[idCol]} /><button class="btn sm ghost-red" name="action" value="delete">Delete</button></form></div></td></tr>)}
+        </tbody></table>
+      )}
+    </div>
+  </>)}
+</Admin>

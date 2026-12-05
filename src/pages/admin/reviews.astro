@@ -1,0 +1,29 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import { all, run } from '../../lib/db';
+import { guard } from '../../lib/auth';
+import { clip } from '../../lib/http';
+const user = await guard(Astro);
+if (user instanceof Response) return user;
+if (Astro.request.method === 'POST') {
+  const f = await Astro.request.formData();
+  const action = clip(f.get('action'), 10), id = parseInt(clip(f.get('id'), 12));
+  if (action === 'approve') await run(`UPDATE reviews SET status='approved' WHERE id=?`, id);
+  else if (action === 'reject') await run(`UPDATE reviews SET status='rejected' WHERE id=?`, id);
+  else if (action === 'verify') await run(`UPDATE reviews SET verified_owner=1-verified_owner WHERE id=?`, id);
+  return Astro.redirect('/admin/reviews', 303);
+}
+const reviews = await all(`SELECT r.*, c.name AS car FROM reviews r JOIN cars c ON c.id=r.car_id ORDER BY r.status!='pending', r.id DESC LIMIT 100`);
+---
+<Admin title="Reviews" user={user} active="reviews">
+  <div class="box">
+    {reviews.length === 0 && <p class="muted">No reviews yet.</p>}
+    {reviews.map((r: any) => <div class="row-item">
+      <div><b>{r.display_name}</b> <span class="muted">{r.car} · {r.rating}★{r.verified_owner ? ' · Verified owner' : ''}{r.is_sample ? ' · Sample' : ''}</span><p>{[r.title, r.body].filter(Boolean).join(' — ')}</p></div>
+      <form method="post" class="actions"><input type="hidden" name="id" value={r.id} /><span class="role">{r.status}</span>
+        {r.status !== 'approved' && <button class="btn sm red" name="action" value="approve">Approve</button>}
+        {r.status !== 'rejected' && <button class="btn sm" name="action" value="reject">Reject</button>}
+        <button class="btn sm" name="action" value="verify">{r.verified_owner ? 'Remove verified' : 'Verified owner'}</button></form>
+    </div>)}
+  </div>
+</Admin>

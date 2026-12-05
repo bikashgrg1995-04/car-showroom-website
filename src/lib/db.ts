@@ -26,6 +26,7 @@ export async function getSettings(): Promise<Record<string, string>> {
 /** Image URL for an R2 key. Optionally routed through Cloudflare Image Transformations. */
 export function img(key?: string | null, width?: number): string | null {
   if (!key) return null;
+  if (key.startsWith('https://')) return key; // external image link
   const base = `/media/${key}`;
   if (width && cfg().IMAGE_TRANSFORM === 'true') return `/cdn-cgi/image/width=${width},quality=82,format=auto${base}`;
   return base;

@@ -23,12 +23,13 @@ const data = items.map((g:any)=>({src:img(g.image_key,1800),thumb:img(g.image_ke
 (()=>{const root=document.getElementById('gx');if(!root)return;const all=JSON.parse(root.dataset.items);
 let list=all,i=0;const $=id=>document.getElementById(id);
 const ph='<div class="ph">No image</div>';
-const node=(g,full)=>g.src?`<img src="${full?g.src:g.thumb||g.src}" alt="${g.title}" loading="lazy">`:ph;
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const node=(g,full)=>g.src?`<img src="${esc(full?g.src:g.thumb||g.src)}" alt="${esc(g.title)}" loading="lazy">`:ph;
 function show(n){i=(n+list.length)%list.length;const m=$('g-main');m.style.opacity=0;setTimeout(()=>{m.innerHTML=node(list[i],true);m.firstChild.style.cssText='width:100%;height:100%;object-fit:cover';m.style.opacity=1},150);
  $('g-count').textContent=String(i+1).padStart(2,'0')+' / '+String(list.length).padStart(2,'0');
  [...$('g-thumbs').children].forEach((t,k)=>t.classList.toggle('on',k===i));}
 function render(){$('g-thumbs').innerHTML=list.map((g,k)=>`<button data-k="${k}" class="${k===0?'on':''}">${node(g)}</button>`).join('');
- $('g-grid').innerHTML=list.map((g,k)=>`<figure data-k="${k}">${node(g,true)}<figcaption>${g.title||g.cat}</figcaption></figure>`).join('');
+ $('g-grid').innerHTML=list.map((g,k)=>`<figure data-k="${k}">${node(g,true)}<figcaption>${esc(g.title||g.cat)}</figcaption></figure>`).join('');
  if(list.length){show(0)}else{$('g-main').innerHTML='<div class="ph">No images in this category</div>';$('g-count').textContent='00 / 00'}}
 root.querySelectorAll('.pill').forEach(p=>p.addEventListener('click',()=>{root.querySelectorAll('.pill').forEach(x=>x.classList.toggle('on',x===p));list=p.dataset.cat==='All'?all:all.filter(g=>g.cat===p.dataset.cat);render();}));
 $('g-prev').onclick=()=>show(i-1);$('g-next').onclick=()=>show(i+1);

@@ -1,0 +1,34 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import { one } from '../../lib/db';
+import { allowAttempt, checkPassword, clearAttempts, clientIp, currentUser, hasSuperadmin, startSession } from '../../lib/auth';
+import { clip } from '../../lib/http';
+Astro.response.headers.set('cache-control', 'no-store');
+Astro.response.headers.set('x-frame-options', 'DENY');
+if (!(await hasSuperadmin())) return Astro.redirect('/admin/setup', 303);
+if (await currentUser(Astro)) return Astro.redirect('/admin', 303);
+let error = '', username = '';
+if (Astro.request.method === 'POST') {
+  const f = await Astro.request.formData();
+  username = clip(f.get('username'), 40);
+  const password = String(f.get('password') ?? '').slice(0, 200);
+  const ip = clientIp(Astro.request), key = `login:${ip}:${username.toLowerCase()}`;
+  if (!(await allowAttempt(`ip:${ip}`, 30)) || !(await allowAttempt(key, 5))) error = 'Too many attempts. Try again in 15 minutes.';
+  else {
+    const u = await one<any>('SELECT id,password_hash,salt,active FROM users WHERE username=?', username);
+    // A hash is computed even for unknown names so both cases take the same time.
+    const ok = await checkPassword(password, u?.salt ?? 'no-such-user', u?.password_hash ?? '0'.repeat(64));
+    if (u && ok && u.active) { await clearAttempts(key); await startSession(Astro, u.id); return Astro.redirect('/admin', 303); }
+    error = 'Wrong username or password.';
+  }
+}
+---
+<Admin title="Log in">
+  {error && <div class="notice bad" role="alert">{error}</div>}
+  <form method="post">
+    <div class="field"><label for="username">Username</label><input id="username" name="username" required autocomplete="username" value={username} autofocus /></div>
+    <div class="field"><label for="password">Password</label><input id="password" name="password" type="password" required autocomplete="current-password" /></div>
+    <button class="btn red block">Log in</button>
+  </form>
+  <p style="margin-top:14px"><a href="/">← Back to website</a></p>
+</Admin>

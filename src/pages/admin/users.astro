@@ -1,0 +1,70 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import { all, one, run } from '../../lib/db';
+import { endAllSessions, guard, hashPassword, temporaryPassword } from '../../lib/auth';
+import { clip, USERNAME } from '../../lib/http';
+const user = await guard(Astro, 'users');
+if (user instanceof Response) return user;
+const ROLES = ['owner', 'admin'];
+let error = '', done = '', secret: { username: string; password: string } | null = null;
+if (Astro.request.method === 'POST') {
+  const f = await Astro.request.formData();
+  const action = clip(f.get('action'), 20), id = parseInt(clip(f.get('id'), 12));
+  if (action === 'create') {
+    const name = clip(f.get('name'), 60), username = clip(f.get('username'), 40), role = clip(f.get('role'), 10);
+    if (!name || !USERNAME.test(username) || !ROLES.includes(role)) error = 'Enter a name, a username (3–40 letters, numbers, . _ -) and a role.';
+    else if (await one('SELECT 1 AS x FROM users WHERE username=?', username)) error = 'That username is already taken.';
+    else {
+      const password = temporaryPassword(), { salt, hash } = await hashPassword(password);
+      await run('INSERT INTO users(username,name,role,password_hash,salt) VALUES(?,?,?,?,?)', username, name, role, hash, salt);
+      secret = { username, password }; done = 'User created.';
+    }
+  } else {
+    // The superadmin account itself cannot be changed or removed from here.
+    const target = await one<any>(`SELECT id,username,role,active FROM users WHERE id=? AND role!='superadmin'`, id);
+    if (!target) error = 'User not found.';
+    else if (action === 'reset') {
+      const password = temporaryPassword(), { salt, hash } = await hashPassword(password);
+      await run('UPDATE users SET password_hash=?, salt=?, must_change=1 WHERE id=?', hash, salt, id);
+      await endAllSessions(id);
+      await run(`DELETE FROM login_attempts WHERE key LIKE ? ESCAPE '\\'`, `login:%:${target.username.toLowerCase().replace(/_/g, '\\_')}`);
+      secret = { username: target.username, password }; done = 'Password reset.';
+    } else if (action === 'toggle') {
+      await run('UPDATE users SET active=? WHERE id=?', target.active ? 0 : 1, id);
+      await endAllSessions(id); done = target.active ? 'User disabled.' : 'User enabled.';
+    } else if (action === 'role') {
+      const role = clip(f.get('role'), 10);
+      if (!ROLES.includes(role)) error = 'Choose a valid role.';
+      else { await run('UPDATE users SET role=? WHERE id=?', role, id); done = 'Role updated.'; }
+    } else if (action === 'delete') { await run('DELETE FROM users WHERE id=?', id); done = 'User deleted.'; }
+    else error = 'Unknown action.';
+  }
+}
+const users = await all(`SELECT id,username,name,role,active,must_change,last_login FROM users ORDER BY role='superadmin' DESC, id`);
+---
+<Admin title="Users" user={user} active="users">
+  {error && <div class="notice bad" role="alert">{error}</div>}
+  {done && <div class="notice">{done}</div>}
+  {secret && <div class="notice">Temporary password for <b>{secret.username}</b>: <span class="secret">{secret.password}</span><br /><small class="muted">Copy it now. It is shown only once, and the user must change it at first login.</small></div>}
+  <form method="post" class="box">
+    <h3>Create user</h3>
+    <div class="fields">
+      <div class="field"><label for="name">Full name</label><input id="name" name="name" required maxlength="60" /></div>
+      <div class="field"><label for="username">Username</label><input id="username" name="username" required maxlength="40" autocomplete="off" /></div>
+      <div class="field"><label for="role">Role</label><select id="role" name="role"><option value="owner">Owner</option><option value="admin" selected>Admin</option></select></div>
+    </div>
+    <p class="muted" style="margin-bottom:10px">Owner: all website data and showroom settings. Admin: website data, reviews and enquiries. Only the superadmin manages users.</p>
+    <button class="btn red" name="action" value="create">Create user</button>
+  </form>
+  <div class="box flush"><table class="tbl"><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Status</th><th>Last login (UTC)</th><th></th></tr></thead><tbody>
+    {users.map((u: any) => <tr><td>{u.name}</td><td>{u.username}</td>
+      <td>{u.role === 'superadmin' ? <span class="role">superadmin</span> :
+        <form method="post" class="actions"><input type="hidden" name="id" value={u.id} /><select class="in" style="width:auto;padding:4px 8px" name="role" aria-label="Role">{ROLES.map((r) => <option value={r} selected={u.role === r}>{r}</option>)}</select><button class="btn sm" name="action" value="role">Set</button></form>}</td>
+      <td>{u.active ? (u.must_change ? 'Temporary password' : 'Active') : 'Disabled'}</td><td>{u.last_login ?? '—'}</td>
+      <td>{u.role !== 'superadmin' && <div class="actions end">
+        <form method="post" data-confirm={`Reset the password for ${u.username}?`}><input type="hidden" name="id" value={u.id} /><button class="btn sm" name="action" value="reset">Reset password</button></form>
+        <form method="post"><input type="hidden" name="id" value={u.id} /><button class="btn sm" name="action" value="toggle">{u.active ? 'Disable' : 'Enable'}</button></form>
+        <form method="post" data-confirm={`Delete ${u.username}?`}><input type="hidden" name="id" value={u.id} /><button class="btn sm ghost-red" name="action" value="delete">Delete</button></form>
+      </div>}</td></tr>)}
+  </tbody></table></div>
+</Admin>

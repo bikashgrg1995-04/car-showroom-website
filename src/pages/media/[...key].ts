@@ -3,7 +3,7 @@ import { BUCKET } from '../../lib/db';
 
 export const GET: APIRoute = async ({ params, request }) => {
   const key = params.key;
-  if (!key) return new Response('Not found', { status: 404 });
+  if (!key || !BUCKET()) return new Response('Not found', { status: 404 });
   const obj = await BUCKET().get(key);
   if (!obj) return new Response('Not found', { status: 404 });
   const h = new Headers();

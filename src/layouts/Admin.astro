@@ -1,0 +1,48 @@
+---
+import '../styles/global.css';
+import '../styles/admin.css';
+import { can, type User } from '../lib/auth';
+interface Props { title: string; user?: User | null; active?: string }
+const { title, user, active = '' } = Astro.props;
+const groups = user && !user.must_change ? [
+  ['Overview', [['Dashboard', '/admin', 'home'], ['Enquiries', '/admin/enquiries', 'enquiries'], ['Reviews', '/admin/reviews', 'reviews']]],
+  ['Website data', [['Cars', '/admin/data/cars', 'cars'], ['Features & hotspots', '/admin/features', 'features'], ['Specifications', '/admin/data/specs', 'specs'], ['Highlights', '/admin/data/highlights', 'highlights'], ['Variants', '/admin/data/variants', 'variants'], ['Gallery', '/admin/data/gallery', 'gallery'], ['Safety features', '/admin/data/safety', 'safety'], ['Safety rating', '/admin/data/rating', 'rating'], ['Offers', '/admin/data/offers', 'offers'], ['Brands', '/admin/data/brands', 'brands']]],
+  ['Manage', [...(can(user, 'settings') ? [['Showroom settings', '/admin/settings', 'settings']] : []), ...(can(user, 'users') ? [['Users', '/admin/users', 'users']] : []), ['Change password', '/admin/password', 'password']]],
+] as [string, string[][]][] : [];
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="robots" content="noindex,nofollow" />
+  <title>{title} | Admin</title>
+  <script is:inline>(()=>{let t;try{t=localStorage.getItem('theme')}catch(e){}document.documentElement.dataset.theme=t==='light'?'light':'dark';})();</script>
+</head>
+<body class={user ? 'adm' : 'adm bare'}>
+  {user && (
+    <aside class="side-nav">
+      <a class="adm-brand" href="/admin">Admin <em>Panel</em></a>
+      <button type="button" class="btn sm menu" aria-expanded="false">Menu</button>
+      <nav>
+        {groups.map(([label, links]) => <div><h4>{label}</h4>{links.map(([text, href, key]) => <a href={href} class={key === active ? 'on' : ''}>{text}</a>)}</div>)}
+        <div class="who">
+          <b>{user.name}</b><span class="role">{user.role}</span>
+          <div><button type="button" class="btn sm" id="mode">Light / Dark</button>
+          <form method="post" action="/admin/logout"><button class="btn sm ghost-red">Log out</button></form></div>
+          <a href="/" target="_blank">View website ↗</a>
+        </div>
+      </nav>
+    </aside>
+  )}
+  <main>
+    <h1>{title}</h1>
+    <slot />
+  </main>
+  <script is:inline>
+    document.querySelector('.menu')?.addEventListener('click',(e)=>{const open=document.querySelector('.side-nav').classList.toggle('open');e.target.setAttribute('aria-expanded',open)});
+    document.getElementById('mode')?.addEventListener('click',()=>{const r=document.documentElement,t=r.dataset.theme==='light'?'dark':'light';r.dataset.theme=t;try{localStorage.setItem('theme',t)}catch(e){}});
+    document.querySelectorAll('form[data-confirm]').forEach(f=>f.addEventListener('submit',e=>{if(!confirm(f.dataset.confirm))e.preventDefault()}));
+  </script>
+</body>
+</html>

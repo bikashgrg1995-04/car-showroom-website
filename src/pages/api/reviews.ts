@@ -14,6 +14,7 @@ export const POST: APIRoute = async ({ request }) => {
   if (photo instanceof File && photo.size > 0) {
     const ok = ['image/jpeg', 'image/png', 'image/webp'];
     if (!ok.includes(photo.type) || photo.size > 4 * 1024 * 1024) return json({ message: 'Photo must be JPG/PNG/WebP under 4 MB.' }, 400);
+    if (!BUCKET()) return json({ message: 'Photo upload is not available yet. Please send the review without a photo.' }, 503);
     imageKey = `reviews/${crypto.randomUUID()}.${photo.type.split('/')[1]}`;
     await BUCKET().put(imageKey, await photo.arrayBuffer(), { httpMetadata: { contentType: photo.type } });
   }

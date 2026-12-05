@@ -1,33 +1,30 @@
 ---
-import Base from '../../layouts/Base.astro';
-import { all } from '../../lib/db';
-import { requireAdmin } from '../../lib/auth';
-const denied = requireAdmin(Astro.request);
-if (denied) return denied;
-const tds = await all(`SELECT t.*, c.name AS car FROM test_drives t LEFT JOIN cars c ON c.id=t.car_id ORDER BY t.id DESC LIMIT 50`);
-const msgs = await all(`SELECT * FROM contacts ORDER BY id DESC LIMIT 50`);
-const revs = await all(`SELECT r.*, c.name AS car FROM reviews r JOIN cars c ON c.id=r.car_id WHERE r.status='pending' ORDER BY r.id DESC`);
-const up = Astro.url.searchParams.get('uploaded');
+import Admin from '../../layouts/Admin.astro';
+import { BUCKET, one } from '../../lib/db';
+import { guard } from '../../lib/auth';
+const user = await guard(Astro);
+if (user instanceof Response) return user;
+const n: any = await one(`SELECT (SELECT COUNT(*) FROM cars) AS cars, (SELECT COUNT(*) FROM car_features) AS features,
+  (SELECT COUNT(*) FROM offers WHERE active=1) AS offers, (SELECT COUNT(*) FROM test_drives WHERE status='new') AS drives,
+  (SELECT COUNT(*) FROM contacts WHERE status='new') AS messages, (SELECT COUNT(*) FROM reviews WHERE status='pending') AS reviews`);
+const cards = [
+  [n.drives, 'New test drive requests', '/admin/enquiries'], [n.messages, 'New messages', '/admin/enquiries'], [n.reviews, 'Reviews to approve', '/admin/reviews'],
+  [n.cars, 'Cars', '/admin/data/cars'], [n.features, 'Features', '/admin/features'], [n.offers, 'Active offers', '/admin/data/offers'],
+];
+const q = Astro.url.searchParams, uploaded = q.get('uploaded');
 ---
-<Base title="Admin">
-  <section class="wrap sec">
-    <span class="eyebrow">Admin</span><h2 style="margin:12px 0 22px">Dashboard</h2>
-    <p style="margin-bottom:22px"><a class="btn red" href="/admin/features">Manage features and hotspots →</a></p>
-    {up && <div class="notice">Uploaded. Use this key in the database: <b>{up}</b></div>}
-    <div class="glass pad" style="margin-bottom:22px"><h3>Upload image / 3D model to R2</h3>
-      <form method="post" action="/api/admin" enctype="multipart/form-data" style="display:flex;gap:12px;flex-wrap:wrap;margin-top:14px;align-items:end">
+<Admin title="Dashboard" user={user} active="home">
+  {q.get('changed') && <div class="notice">Password changed.</div>}
+  {uploaded && <div class="notice">Uploaded. Use this file key in a photo or file field: <span class="secret">{uploaded}</span></div>}
+  <div class="cards">{cards.map(([count, label, href]) => <a href={href as string}><b>{count}</b><span>{label}</span></a>)}</div>
+  <div class="box"><h3>Upload photo, 3D model or brochure</h3>
+    {BUCKET() ? (
+      <form method="post" action="/api/admin" enctype="multipart/form-data" class="actions">
         <input type="hidden" name="action" value="upload" />
-        <div class="field" style="margin:0"><label>Folder</label><input name="folder" value="cars/land-cruiser-300" /></div>
-        <div class="field" style="margin:0"><label>File</label><input type="file" name="file" required /></div>
-        <button class="btn red" type="submit">Upload</button>
-      </form></div>
-    <div class="glass pad" style="margin-bottom:22px"><h3>Pending reviews ({revs.length})</h3>
-      {revs.map((r:any)=>(<div style="padding:14px 0;border-top:1px solid var(--line)"><b>{r.display_name}</b> · {r.car} · {r.rating}★<p class="muted">{r.title} — {r.body}</p>
-        <form method="post" action="/api/admin" style="display:flex;gap:8px;margin-top:8px"><input type="hidden" name="id" value={r.id} /><button class="btn sm red" name="action" value="review-approve">Approve</button><button class="btn sm" name="action" value="review-reject">Reject</button></form></div>))}
-      {revs.length===0 && <p class="muted">None.</p>}</div>
-    <div class="glass pad scroll-x" style="margin-bottom:22px"><h3>Test drive requests</h3>
-      <table class="tbl"><thead><tr><th>Name</th><th>Phone</th><th>Car</th><th>When</th><th>Status</th><th></th></tr></thead><tbody>
-        {tds.map((t:any)=><tr><td>{t.name}</td><td>{t.phone}</td><td>{t.car||'—'}</td><td>{t.preferred_date} {t.preferred_time}</td><td>{t.status}</td><td><form method="post" action="/api/admin"><input type="hidden" name="id" value={t.id} /><button class="btn sm" name="action" value="td-done">Done</button></form></td></tr>)}</tbody></table></div>
-    <div class="glass pad"><h3>Messages</h3>{msgs.map((m:any)=><div style="padding:12px 0;border-top:1px solid var(--line)"><b>{m.name}</b> <span class="muted">{m.phone} {m.email}</span><p class="muted">{m.message}</p></div>)}{msgs.length===0 && <p class="muted">None.</p>}</div>
-  </section>
-</Base>
+        <input class="in" style="width:220px" name="folder" value="uploads" aria-label="Folder" />
+        <input type="file" name="file" required accept=".jpg,.jpeg,.png,.webp,.glb,.pdf" />
+        <button class="btn red">Upload</button>
+      </form>
+    ) : <p class="muted">File storage (R2) is not connected yet. For now, paste a full https:// image link into photo fields.</p>}
+  </div>
+</Admin>

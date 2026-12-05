@@ -1,9 +1,9 @@
 ---
-import Base from '../../layouts/Base.astro';
+import Admin from '../../layouts/Admin.astro';
 import { all, one, img } from '../../lib/db';
-import { requireAdmin } from '../../lib/auth';
-const denied = requireAdmin(Astro.request);
-if (denied) return denied;
+import { guard } from '../../lib/auth';
+const user = await guard(Astro);
+if (user instanceof Response) return user;
 const cars = await all(`SELECT c.id, c.name, c.hero_key, b.name AS brand_name FROM cars c JOIN brands b ON b.id=c.brand_id ORDER BY c.featured DESC, c.id`);
 const q = Astro.url.searchParams;
 const car: any = cars.find((c: any) => String(c.id) === q.get('car')) || cars[0];
@@ -13,16 +13,13 @@ const cats = ['Exterior', 'Interior', 'Technology'];
 const zones = ['front', 'side', 'rear', 'roof', 'wheels', 'interior', 'engine'];
 const photo = img(car?.hero_key) || '/hero/showroom.webp';
 ---
-<Base title="Hotspots">
-  <section class="wrap sec">
-    <span class="eyebrow">Admin</span><h2 style="margin:12px 0 18px">Features and hotspots</h2>
-    <p style="margin-bottom:18px"><a class="btn sm" href="/admin">← Dashboard</a></p>
+<Admin title="Features and hotspots" user={user} active="features">
     {q.get('saved') && <div class="notice">Saved.</div>}
     <div class="pills" style="margin-bottom:20px">{cars.map((c: any) => <a class={`pill ${c.id === car?.id ? 'on' : ''}`} href={`/admin/features?car=${c.id}`}>{c.name}</a>)}</div>
     {car && (
     <>
-    <p class="muted" style="margin-bottom:14px">The home page shows the car marked as featured (the first one in this list).</p>
-    <form method="post" action="/api/admin" class="glass pad" style="margin-bottom:22px">
+    <p class="muted" style="margin-bottom:14px">The home page shows the car marked "Show on home page" (the first one in this list).</p>
+    <form method="post" action="/api/admin" class="box">
       <h3 style="margin-bottom:14px">{edit ? `Edit: ${edit.name}` : 'Add feature'}</h3>
       <input type="hidden" name="car_id" value={car.id} /><input type="hidden" name="id" value={edit?.id ?? ''} />
       <div class="grid g2">
@@ -53,13 +50,12 @@ const photo = img(car?.hero_key) || '/hero/showroom.webp';
       </div>
       <div style="display:flex;gap:10px;margin-top:16px"><button class="btn red" name="action" value="feature-save">Save feature</button>{edit && <a class="btn" href={`/admin/features?car=${car.id}`}>Cancel</a>}</div>
     </form>
-    <div class="glass scroll-x"><table class="tbl"><thead><tr><th>Category</th><th>Feature</th><th>Hotspot</th><th></th></tr></thead><tbody>
+    <div class="box flush"><table class="tbl"><thead><tr><th>Category</th><th>Feature</th><th>Hotspot</th><th></th></tr></thead><tbody>
       {features.map((f: any) => <tr><td>{f.category}</td><td>{f.name}</td><td>{f.hot_x == null ? '—' : 'Yes'}</td>
         <td><div style="display:flex;gap:8px;justify-content:flex-end"><a class="btn sm" href={`/admin/features?car=${car.id}&edit=${f.id}`}>Edit</a>
-          <form method="post" action="/api/admin" onsubmit="return confirm('Delete this feature?')"><input type="hidden" name="car_id" value={car.id} /><input type="hidden" name="id" value={f.id} /><button class="btn sm ghost-red" name="action" value="feature-delete">Delete</button></form></div></td></tr>)}
+          <form method="post" action="/api/admin" data-confirm="Delete this feature?"><input type="hidden" name="car_id" value={car.id} /><input type="hidden" name="id" value={f.id} /><button class="btn sm ghost-red" name="action" value="feature-delete">Delete</button></form></div></td></tr>)}
     </tbody></table>{features.length === 0 && <p class="muted pad">No features yet.</p>}</div>
     </>)}
-  </section>
   <script is:inline>
     (() => {
       const box = document.getElementById('picker'); if (!box) return;
@@ -74,4 +70,4 @@ const photo = img(car?.hero_key) || '/hero/showroom.webp';
       draw();
     })();
   </script>
-</Base>
+</Admin>

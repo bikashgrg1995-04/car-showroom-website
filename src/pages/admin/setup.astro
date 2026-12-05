@@ -1,0 +1,45 @@
+---
+// Creates the first superadmin. Works only while none exists, and only with the ADMIN_PASSWORD secret.
+import Admin from '../../layouts/Admin.astro';
+import { cfg, DB, one } from '../../lib/db';
+import { allowAttempt, clientIp, hashPassword, hasSuperadmin, MIN_PASSWORD, passwordProblem, sameSecret, startSession } from '../../lib/auth';
+import { clip, USERNAME } from '../../lib/http';
+Astro.response.headers.set('cache-control', 'no-store');
+Astro.response.headers.set('x-frame-options', 'DENY');
+if (await hasSuperadmin()) return Astro.redirect('/admin/login', 303);
+const secret = cfg().ADMIN_PASSWORD;
+let error = '', name = '', username = '';
+if (Astro.request.method === 'POST' && secret) {
+  const f = await Astro.request.formData();
+  name = clip(f.get('name'), 60); username = clip(f.get('username'), 40);
+  const password = String(f.get('password') ?? '');
+  if (!(await allowAttempt(`setup:${clientIp(Astro.request)}`, 8))) error = 'Too many attempts. Try again in 15 minutes.';
+  else if (!(await sameSecret(String(f.get('setup') ?? ''), secret))) error = 'Setup key is wrong.';
+  else if (!name || !USERNAME.test(username)) error = 'Enter a name and a username (3–40 letters, numbers, . _ -).';
+  else if (passwordProblem(password)) error = passwordProblem(password)!;
+  else if (password !== String(f.get('confirm') ?? '')) error = 'Passwords do not match.';
+  else {
+    const { salt, hash } = await hashPassword(password);
+    const r = await DB().prepare(`INSERT INTO users(username,name,role,password_hash,salt,must_change)
+      SELECT ?,?,'superadmin',?,?,0 WHERE NOT EXISTS (SELECT 1 FROM users WHERE role='superadmin')`).bind(username, name, hash, salt).run();
+    if (!r.meta.changes) return Astro.redirect('/admin/login', 303);
+    const u = await one<{ id: number }>('SELECT id FROM users WHERE username=?', username);
+    await startSession(Astro, u!.id);
+    return Astro.redirect('/admin', 303);
+  }
+}
+---
+<Admin title="Create superadmin">
+  {!secret ? <div class="notice bad">Set the ADMIN_PASSWORD secret first, then reload this page.</div> : (<>
+    <p class="muted" style="margin-bottom:12px">One-time setup. The setup key is your ADMIN_PASSWORD secret.</p>
+    {error && <div class="notice bad" role="alert">{error}</div>}
+    <form method="post">
+      <div class="field"><label for="setup">Setup key (ADMIN_PASSWORD)</label><input id="setup" name="setup" type="password" required autocomplete="off" /></div>
+      <div class="field"><label for="name">Your name</label><input id="name" name="name" required maxlength="60" value={name} /></div>
+      <div class="field"><label for="username">Username</label><input id="username" name="username" required maxlength="40" autocomplete="username" value={username} /></div>
+      <div class="field"><label for="password">New password (at least {MIN_PASSWORD} characters)</label><input id="password" name="password" type="password" required minlength={MIN_PASSWORD} autocomplete="new-password" /></div>
+      <div class="field"><label for="confirm">Repeat password</label><input id="confirm" name="confirm" type="password" required autocomplete="new-password" /></div>
+      <button class="btn red block">Create superadmin</button>
+    </form>
+  </>)}
+</Admin>
