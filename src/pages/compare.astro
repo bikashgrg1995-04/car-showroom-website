@@ -1,21 +1,120 @@
 ---
 import Base from '../layouts/Base.astro';
-import Img from '../components/Img.astro';
-import { all, money, val } from '../lib/db';
-const cars = await all(`SELECT c.*, b.name AS brand_name FROM cars c JOIN brands b ON b.id=c.brand_id WHERE c.published=1 ORDER BY c.id`);
-const u = Astro.url.searchParams;
-const picked = ['a','b','c'].map(k => cars.find((c:any)=>c.slug===u.get(k))).filter(Boolean) as any[];
-const rows: [string,(c:any)=>string][] = [['Year',c=>val(c.year)],['Category',c=>val(c.category)],['Fuel',c=>val(c.fuel)],['Engine',c=>val(c.engine)],['Power',c=>val(c.power)],['Torque',c=>val(c.torque)],['Transmission',c=>val(c.transmission)],['Drivetrain',c=>val(c.drivetrain)],['Efficiency',c=>val(c.efficiency)],['Price',c=>money(c.price)]];
+import CarDiagram from '../components/CarDiagram.astro';
+import { all, BUNDLED_PHOTO_SLUG, getSettings, img, money, val } from '../lib/db';
+import '../styles/compare.css';
+
+const MAX = 3;
+const cars = await all(`SELECT c.*, b.name AS brand_name FROM cars c JOIN brands b ON b.id=c.brand_id WHERE c.published=1 ORDER BY c.featured DESC, c.id`);
+const site = (await getSettings()).site_name || 'Your Showroom';
+const q = Astro.url.searchParams;
+// ?cars=slug,slug (older links use ?a=&b=&c=). Without either, two cars are preselected.
+const asked = q.has('cars') ? q.get('cars')!.split(',') : ['a', 'b', 'c'].some((k) => q.has(k)) ? ['a', 'b', 'c'].map((k) => q.get(k) ?? '') : null;
+const start = [cars.find((c: any) => c.slug === BUNDLED_PHOTO_SLUG) ?? cars[0]];
+start.push(cars.find((c: any) => c.slug === 'rav4' && c !== start[0]) ?? cars.find((c: any) => c !== start[0]));
+const picked: any[] = (asked ? [...new Set(asked)].map((s) => cars.find((c: any) => c.slug === s)) : start).filter(Boolean).slice(0, MAX);
+const others = cars.filter((c: any) => !picked.includes(c));
+const url = (list: any[]) => `/compare?cars=${list.map((c) => c.slug).join(',')}`;
+
+// "0-100 km/h" comes from the car's specifications (admin > Specifications), if it was entered.
+const specs = picked.length ? await all(`SELECT car_id,label,value FROM car_specs WHERE car_id IN (${picked.map(() => '?').join(',')})`, ...picked.map((c) => c.id)) : [];
+const sprint = (c: any) => val(specs.find((s: any) => s.car_id === c.id && /\b0\s*(-|–|—|to)\s*100\b/i.test(s.label))?.value);
+
+const bundled: Record<string, string> = { [BUNDLED_PHOTO_SLUG]: '/hero/car-full.webp', rav4: '/hero/compare-rav4.webp' };
+const photo = (c: any) => img(c.card_key || c.hero_key, 700) || bundled[c.slug] || null;
+
+const icons: Record<string, string> = {
+  engine: 'M7 8h8l3 3h3v6h-3l-2 2H9l-3-3H3v-5h4zM9 5h6M12 5v3', bolt: 'M13 2L5 14h6l-1 8 9-13h-6z',
+  speed: 'M4 18a9 9 0 1116 0M12 15l4-5M12 16.500a1 1 0 100-2 1 1 0 000 2z', gear: 'M6 5v14M12 5v14M18 5v7H6',
+  fuel: 'M5 21V4h9v17M3 21h13M8 8h3M14 11h3v6a1.500 1.500 0 003 0V9l-3-3', price: 'M4 12l8-8h8v8l-8 8zM15.500 8.500h.010',
+  info: 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 11v6M12 7.500h.010', scale: 'M12 4v16M7 20h10M5 7h14M5 7l-3 7a3 3 0 006 0zM19 7l-3 7a3 3 0 006 0z',
+  gem: 'M6 4h12l4 5-10 11L2 9zM2 9h20M9 4L8 9l4 11 4-11-1-5', shield: 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM8.500 12l2.500 2.500L16 9.500',
+  chip: 'M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4', leaf: 'M5 19C5 9 11 4 20 4c0 10-5 16-13 15M4 21c3-6 7-9 11-11',
+  wheel: 'M12 3a9 9 0 100 18 9 9 0 000-18zM3.500 10.500c5-2 12-2 17 0M12 14v7M12 11a1.500 1.500 0 100 3 1.500 1.500 0 000-3z',
+};
+const rows: [string, string, (c: any) => string][] = [
+  ['engine', 'Engine', (c) => val(c.engine)], ['bolt', 'Max Power', (c) => val(c.power)], ['speed', '0 – 100 km/h', sprint],
+  ['gear', 'Transmission', (c) => val(c.transmission)], ['fuel', 'Fuel Economy', (c) => val(c.efficiency)], ['price', 'Starting Price', (c) => money(c.price)],
+  ['info', 'Torque', (c) => val(c.torque)], ['info', 'Drivetrain', (c) => val(c.drivetrain)], ['info', 'Fuel', (c) => val(c.fuel)],
+  ['info', 'Category', (c) => val(c.category)], ['info', 'Year', (c) => val(c.year)],
+];
+const perks = [['gem', 'Premium Quality', 'World-class reliability'], ['shield', 'Advanced Safety', 'Drive with confidence'], ['chip', 'Smart Technology', 'Stay connected'], ['leaf', 'Better Tomorrow', 'Greener mobility']];
+const slots = Math.max(2, picked.length);
 ---
 <Base title="Compare" active="compare">
-  <section class="wrap sec">
-    <span class="eyebrow">Compare</span><h2 style="margin:12px 0 22px">Compare Cars</h2>
-    <form method="get" class="glass pad" style="display:flex;gap:14px;flex-wrap:wrap;align-items:end;margin-bottom:24px">
-      {['a','b','c'].map((k,i)=>(<div class="field" style="margin:0;min-width:200px;flex:1"><label>Car {i+1}</label><select name={k}><option value="">—</option>{cars.map((c:any)=><option value={c.slug} selected={u.get(k)===c.slug}>{c.brand_name} {c.name}</option>)}</select></div>))}
-      <button class="btn red" type="submit">Compare →</button>
-    </form>
-    {picked.length < 2 ? <p class="muted">Choose at least two vehicles.</p> :
-    <div class="glass scroll-x"><table class="tbl"><thead><tr><th></th>{picked.map(c=><th style="width:30%"><div class="ar169" style="margin-bottom:10px"><Img k={c.card_key||c.hero_key} alt={c.name} w={600} /></div><span style="color:var(--fg);font-size:1rem;letter-spacing:0;text-transform:none">{c.brand_name} {c.name}</span></th>)}</tr></thead>
-    <tbody>{rows.map(([l,f])=><tr><td class="muted">{l}</td>{picked.map(c=><td>{f(c)}</td>)}</tr>)}</tbody></table></div>}
-  </section>
+  <div class="cmp">
+    <section class="cm-hero">
+      <img src="/hero/compare-hero.webp" alt="" />
+      <div class="cm-wrap">
+        <nav class="cm-crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span>›</span><b aria-current="page">Compare</b></nav>
+        <h1>Compare <em>Cars</em></h1>
+        <p class="lead">Find the perfect {site} for your journey.</p>
+        <p>Compare specifications, features and prices side by side.</p>
+      </div>
+    </section>
+
+    <section class="cm-main glass cm-wrap">
+      <aside class="cm-pick">
+        <h2><i><svg viewBox="0 0 24 24"><path d={icons.scale} /></svg></i><span>Select Cars<br />to Compare</span></h2>
+        {picked.map((c) => (
+          <div class="chip">
+            <span class="th">{photo(c) ? <img src={photo(c)!} alt="" /> : <CarDiagram zone="side" />}</span>
+            <span class="tx"><b>{c.name}</b><small>{c.tagline || [c.category, c.fuel].filter(Boolean).join(' · ')}</small></span>
+            <a href={url(picked.filter((o) => o !== c))} aria-label={`Remove ${c.name}`} title="Remove">×</a>
+          </div>
+        ))}
+        {picked.length < MAX && others.length > 0 ? (
+          <details class="add">
+            <summary>+ {picked.length ? 'Add Another Car' : 'Add a Car'}</summary>
+            <div>{others.map((c: any) => <a href={url([...picked, c])}>{c.brand_name} {c.name}</a>)}</div>
+          </details>
+        ) : <p class="muted hint">{picked.length >= MAX ? `Up to ${MAX} cars. Remove one to add another.` : 'All cars are selected.'}</p>}
+      </aside>
+
+      <div class="cm-table" style={`--n:${slots}`}>
+        <div class="heads">
+          <div class="corner"></div>
+          {Array.from({ length: slots }, (_, i) => picked[i]).map((c, i) => (
+            <div class="head">
+              {i > 0 && <span class="vs" aria-hidden="true">VS</span>}
+              {c ? (<>
+                <a class="stand" href={`/cars/${c.slug}`}>{photo(c) ? <img src={photo(c)!} alt={`${c.brand_name} ${c.name}`} /> : <CarDiagram zone="side" />}</a>
+                <h3>{c.name}</h3>
+                <p>{c.tagline || [c.category, c.fuel].filter(Boolean).join(' · ') || c.brand_name}</p>
+              </>) : <p class="empty">Add a car from the list<br />to compare</p>}
+            </div>
+          ))}
+        </div>
+        <h4>Specifications</h4>
+        <div class="rows" tabindex="0" role="table" aria-label="Specifications">
+          {rows.map(([icon, label, get]) => (
+            <div class="row" role="row">
+              <div class="label" role="rowheader"><svg viewBox="0 0 24 24"><path d={icons[icon]} /></svg>{label}</div>
+              {Array.from({ length: slots }, (_, i) => <div role="cell">{picked[i] ? get(picked[i]) : '—'}</div>)}
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <ul class="cm-perks glass cm-wrap">
+      {perks.map(([icon, title, text]) => <li><svg viewBox="0 0 24 24"><path d={icons[icon]} /></svg><span><b>{title}</b><small>{text}</small></span></li>)}
+    </ul>
+
+    <section class="cm-cta">
+      <div class="cm-wrap">
+        <div><h2>Ready to drive your favorite {site}?</h2><p>Book a test drive today and experience the difference.</p>
+          {/toyota/i.test(site) && <small>Demo website. Not an official Toyota website and not endorsed by Toyota.</small>}</div>
+        <a class="btn red" href={picked[0] ? `/book-test-drive?car=${picked[0].slug}` : '/book-test-drive'}><svg viewBox="0 0 24 24"><path d={icons.wheel} /></svg>Book Test Drive →</a>
+        <a class="btn" href="/cars">Explore All Cars →</a>
+      </div>
+    </section>
+  </div>
+  <script is:inline>
+    (() => {
+      const add = document.querySelector('.add'); if (!add) return;
+      document.addEventListener('click', (e) => { if (!add.contains(e.target)) add.open = false; });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') add.open = false; });
+    })();
+  </script>
 </Base>
