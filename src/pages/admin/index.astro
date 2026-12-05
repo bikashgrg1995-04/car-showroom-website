@@ -1,9 +1,10 @@
 ---
 import Admin from '../../layouts/Admin.astro';
 import { BUCKET, one } from '../../lib/db';
-import { guard } from '../../lib/auth';
-const user = await guard(Astro);
+import { can, guard } from '../../lib/auth';
+const user = await guard(Astro, 'account');
 if (user instanceof Response) return user;
+if (!can(user, 'content')) return Astro.redirect('/admin/users', 303);
 const n: any = await one(`SELECT (SELECT COUNT(*) FROM cars) AS cars, (SELECT COUNT(*) FROM car_features) AS features,
   (SELECT COUNT(*) FROM offers WHERE active=1) AS offers, (SELECT COUNT(*) FROM test_drives WHERE status='new') AS drives,
   (SELECT COUNT(*) FROM contacts WHERE status='new') AS messages, (SELECT COUNT(*) FROM reviews WHERE status='pending') AS reviews`);

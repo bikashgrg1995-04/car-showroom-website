@@ -40,11 +40,13 @@ if (Astro.request.method === 'POST') {
     else error = 'Unknown action.';
   }
 }
+const changed = Astro.url.searchParams.get('changed');
 const users = await all(`SELECT id,username,name,role,active,must_change,last_login FROM users ORDER BY role='superadmin' DESC, id`);
 ---
 <Admin title="Users" user={user} active="users">
   {error && <div class="notice bad" role="alert">{error}</div>}
   {done && <div class="notice">{done}</div>}
+  {changed && <div class="notice">Password changed.</div>}
   {secret && <div class="notice">Temporary password for <b>{secret.username}</b>: <span class="secret">{secret.password}</span><br /><small class="muted">Copy it now. It is shown only once, and the user must change it at first login.</small></div>}
   <form method="post" class="box">
     <h3>Create user</h3>
@@ -53,7 +55,7 @@ const users = await all(`SELECT id,username,name,role,active,must_change,last_lo
       <div class="field"><label for="username">Username</label><input id="username" name="username" required maxlength="40" autocomplete="off" /></div>
       <div class="field"><label for="role">Role</label><select id="role" name="role"><option value="owner">Owner</option><option value="admin" selected>Admin</option></select></div>
     </div>
-    <p class="muted" style="margin-bottom:10px">Owner: all website data and showroom settings. Admin: website data, reviews and enquiries. Only the superadmin manages users.</p>
+    <p class="muted" style="margin-bottom:10px">Owner: all website data and showroom settings. Admin: website data, reviews and enquiries. The superadmin only manages users and has no access to showroom settings or data.</p>
     <button class="btn red" name="action" value="create">Create user</button>
   </form>
   <div class="box flush"><table class="tbl"><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Status</th><th>Last login (UTC)</th><th></th></tr></thead><tbody>

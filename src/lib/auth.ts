@@ -3,13 +3,15 @@ import { DB, one, run } from './db';
 
 export type Role = 'superadmin' | 'owner' | 'admin';
 export interface User { id: number; username: string; name: string; role: Role; must_change: number }
-/** content: cars, features, offers, reviews, enquiries · settings: showroom details · users: accounts */
-export type Perm = 'content' | 'settings' | 'users';
+/** account: own password · content: cars, features, offers, reviews, enquiries · settings: showroom details · users: accounts */
+export type Perm = 'account' | 'content' | 'settings' | 'users';
+// The superadmin is the software provider: it only gives access. Showroom data belongs to the showroom's own users.
 const PERMS: Record<Role, Perm[]> = {
-  superadmin: ['content', 'settings', 'users'],
-  owner: ['content', 'settings'],
-  admin: ['content'],
+  superadmin: ['account', 'users'],
+  owner: ['account', 'content', 'settings'],
+  admin: ['account', 'content'],
 };
+export const homeOf = (user: User) => (can(user, 'content') ? '/admin' : '/admin/users');
 export const can = (user: User, perm: Perm) => PERMS[user.role]?.includes(perm) ?? false;
 
 const COOKIE = 'sid';
