@@ -59,10 +59,9 @@ const q = encodeURIComponent(address.text);
               <El class="glass c-card" href={c.href ?? undefined}>
                 <span class="c-ico"><svg viewBox="0 0 24 24" aria-hidden="true" set:html={icons[c.icon]} /></span>
                 <span class="c-txt">
-                  <b>{c.title}</b>
+                  <b>{c.title}{c.main.sample && <i class="sample">Sample</i>}</b>
                   <strong>{c.main.text}</strong>
                   {c.note && <small>{c.note}</small>}
-                  {c.main.sample && <i class="sample">Sample</i>}
                 </span>
               </El>
             </li>
@@ -74,7 +73,6 @@ const q = encodeURIComponent(address.text);
         <div class="c-form">
           <span class="c-kicker">Send us a message</span>
           <h2>We’d Love to Hear From You</h2>
-          <p class="muted">Fill out the form below and we’ll get back to you as soon as possible.</p>
           <form class="ajax" method="post" action="/api/contact">
             <div class="c-row">
               <label class="c-in"><svg viewBox="0 0 24 24" aria-hidden="true" set:html={icons.user} /><input name="name" placeholder="Your Name *" aria-label="Your name" autocomplete="name" maxlength="80" required /></label>
