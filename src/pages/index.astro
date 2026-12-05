@@ -75,14 +75,11 @@ const strip = [
 <Base title="Home" active="home">
   {!car ? <section class="wrap sec"><div class="glass pad">No vehicles published yet.</div></section> : (
   <section class={`dash ${featured.length > 1 ? 'multi' : ''}`}>
-    {featured.length > 1 && (
-      <nav class="models glass" aria-label="Featured cars">
-        <a class="step" href={step(-1)} aria-label="Previous car">‹</a>
-        <div>{featured.map((c: any, n: number) => <a href={`/?car=${c.slug}`} class={n === index ? 'on' : ''} aria-current={n === index ? 'true' : undefined}>{c.name}</a>)}</div>
-        <a class="step" href={step(1)} aria-label="Next car">›</a>
-      </nav>
-    )}
     <div class="stage spots" id="stage" data-cat="Exterior">
+      {featured.length > 1 && [-1, 1].map((n) => {
+        const target = featured[(index + n + featured.length) % featured.length], label = `${n < 0 ? 'Previous' : 'Next'} car: ${target.name}`;
+        return <a class={`swap glass ${n < 0 ? 'prev' : 'next'}`} href={step(n)} aria-label={label} title={label}><svg viewBox="0 0 24 24"><path d={n < 0 ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'} /></svg></a>;
+      })}
       <div class="view" id="view">
         {photo && <img id="photo" class="wide" src={photo} alt={`${car.brand_name} ${car.name}`} />}
         {fullPhoto && <img class="solo" src={fullPhoto} alt={`${car.brand_name} ${car.name}`} />}
