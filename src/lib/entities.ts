@@ -34,7 +34,7 @@ export const ENTITIES: Record<string, Entity> = {
       { name: 'model_key', label: '3D model (.glb)', type: 'file', hint: fileHint },
       { name: 'brochure_key', label: 'Brochure (PDF)', type: 'file', hint: fileHint },
       { name: 'video_url', label: 'Video link', type: 'url' },
-      { name: 'featured', label: 'Show on home page', type: 'bool' },
+      { name: 'featured', label: 'Show on home page (more than one car allowed)', type: 'bool' },
       { name: 'published', label: 'Published (visible on website)', type: 'bool', initial: 1 },
     ],
   },

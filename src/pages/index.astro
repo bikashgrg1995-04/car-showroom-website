@@ -2,16 +2,24 @@
 import Base from '../layouts/Base.astro';
 import Img from '../components/Img.astro';
 import CarDiagram from '../components/CarDiagram.astro';
-import { all, img, val } from '../lib/db';
+import { all, BUNDLED_PHOTO_SLUG, img, val } from '../lib/db';
 import '../styles/home.css';
 
-const car = (await all(`SELECT c.*, b.name AS brand_name FROM cars c JOIN brands b ON b.id=c.brand_id WHERE c.published=1 ORDER BY c.featured DESC, c.id LIMIT 1`))[0];
+// Every car marked "Show on home page" can be picked here (?car=slug). With none marked, the first car is shown.
+const published = await all(`SELECT c.*, b.name AS brand_name FROM cars c JOIN brands b ON b.id=c.brand_id WHERE c.published=1 ORDER BY c.featured DESC, c.id`);
+const marked = published.filter((c: any) => c.featured);
+const featured = marked.length ? marked : published.slice(0, 1);
+const index = Math.max(0, featured.findIndex((c: any) => c.slug === Astro.url.searchParams.get('car')));
+const car = featured[index];
+const step = (n: number) => `/?car=${featured[(index + n + featured.length) % featured.length].slug}`;
+// The photos in public/hero/ show one particular car, so they are never used for any other.
+const bundled = car?.slug === BUNDLED_PHOTO_SLUG;
 const features = car ? await all(`SELECT * FROM car_features WHERE car_id=? ORDER BY sort, id`, car.id) : [];
 const groups = ['Exterior', 'Interior', 'Technology']
   .map((name) => ({ name, items: features.filter((f: any) => f.category === name) }));
 
 // Photo priority: image uploaded to R2 (hero_key), otherwise the static file in public/hero/.
-const photo = img(car?.hero_key) || '/hero/showroom.webp';
+const photo = img(car?.hero_key) || (bundled ? '/hero/showroom.webp' : null);
 
 const I: Record<string, string> = {
   home: 'M4 11l8-7 8 7M6 10v10h12V10M10 20v-6h4v6',
@@ -45,12 +53,14 @@ const stats = car ? [
 ] : [];
 const tools = [['rotate', 'Rotate', I.rotate], ['zoom', 'Zoom', I.zoom], ['spots', 'Hotspots', I.target], ['full', 'Fullscreen', I.full], ['reset', 'Reset', I.reset]];
 // Full screen shows a cut-out of the car without background; an R2 hero image is used as it is.
-const fullPhoto = img(car?.hero_key) || '/hero/car-full.webp';
+const fullPhoto = img(car?.hero_key) || (bundled ? '/hero/car-full.webp' : null);
+const sidePhoto = bundled ? '/hero/diagram.webp' : img(car?.card_key || car?.hero_key);
+const rearPhoto = bundled ? '/hero/rear.webp' : img(car?.card_key);
 // 3D model: the car's own .glb from R2 when set, otherwise the generic demo model.
 const model = img(car?.model_key) || '/models/demo-suv.glb';
 // Hotspots come from the features saved in /admin/features. hot_x / hot_y are on the home photo;
 // the full screen cut-out is a crop of the default photo, so its positions are converted.
-const spots = groups.flatMap((g) => g.items.map((f: any, n: number) => ({ f, n, cat: g.name })).filter((s) => s.f.hot_x != null && s.f.hot_y != null))
+const spots = !photo ? [] : groups.flatMap((g) => g.items.map((f: any, n: number) => ({ f, n, cat: g.name })).filter((s) => s.f.hot_x != null && s.f.hot_y != null))
   .map((s) => ({ ...s, x: s.f.hot_x, y: s.f.hot_y,
     fx: car?.hero_key ? s.f.hot_x : (s.f.hot_x * 16.72 - 385) / 8.77,
     fy: car?.hero_key ? s.f.hot_y : (s.f.hot_y * 9.41 - 270) / 4.22 }));
@@ -58,18 +68,25 @@ const spots = groups.flatMap((g) => g.items.map((f: any, n: number) => ({ f, n, 
 const pins: Record<string, [number, number]> = { front: [14, 61], side: [71, 50], rear: [93, 43], wheels: [41, 76], interior: [62, 34], roof: [62, 14], engine: [26, 46] };
 const slug = car?.slug;
 const strip = [
-  [I.engine, 'Advanced', 'Hybrid Engine', 'specifications'], [I.shield, 'Toyota Safety', 'Sense™', 'safety'],
+  [I.engine, 'Advanced', `${car?.fuel || 'Powerful'} Engine`, 'specifications'], [I.shield, 'Safety', 'Features', 'safety'],
   [I.wifi, 'Connected', 'Car Technology', 'features'], [I.gem, 'Premium', 'Interior', 'gallery'],
 ];
 ---
 <Base title="Home" active="home">
   {!car ? <section class="wrap sec"><div class="glass pad">No vehicles published yet.</div></section> : (
-  <section class="dash">
+  <section class={`dash ${featured.length > 1 ? 'multi' : ''}`}>
+    {featured.length > 1 && (
+      <nav class="models glass" aria-label="Featured cars">
+        <a class="step" href={step(-1)} aria-label="Previous car">‹</a>
+        <div>{featured.map((c: any, n: number) => <a href={`/?car=${c.slug}`} class={n === index ? 'on' : ''} aria-current={n === index ? 'true' : undefined}>{c.name}</a>)}</div>
+        <a class="step" href={step(1)} aria-label="Next car">›</a>
+      </nav>
+    )}
     <div class="stage spots" id="stage" data-cat="Exterior">
       <div class="view" id="view">
-        <img id="photo" class="wide" src={photo} alt={`${car.brand_name} ${car.name}`} />
-        <img class="solo" src={fullPhoto} alt={`${car.brand_name} ${car.name}`} />
-        <div class="fallback" hidden><CarDiagram zone="front" /></div>
+        {photo && <img id="photo" class="wide" src={photo} alt={`${car.brand_name} ${car.name}`} />}
+        {fullPhoto && <img class="solo" src={fullPhoto} alt={`${car.brand_name} ${car.name}`} />}
+        <div class="fallback" hidden={!!photo}><CarDiagram zone="front" />{!photo && <p>Photo of {car.name} not added yet</p>}</div>
         <div class="layer">
           {spots.map((s) => (
             <button type="button" class="spot" style={`--x:${s.x}%;--y:${s.y}%;--fx:${s.fx}%;--fy:${s.fy}%`} data-key={`${s.cat}-${s.n}`} data-cat={s.cat} data-n={s.n} aria-label={`${s.f.name}: show details`}><i></i><span>{s.f.name}</span></button>))}
@@ -105,7 +122,7 @@ const strip = [
     </nav>
 
     <div class="info glass">
-      <span class="kicker">{car.category ? `Legendary ${car.category}` : 'Featured'}</span>
+      <span class="kicker">{bundled && car.category ? `Legendary ${car.category}` : [car.badge, car.category].filter(Boolean).join(' · ') || 'Featured'}</span>
       <h1>{car.brand_name} {car.name}</h1>
       <p class="tagline">{car.tagline || ''}</p>
       <div class="specs">
@@ -122,7 +139,7 @@ const strip = [
       {groups.map((g, i) => (
         <div class="group" data-group={g.name} hidden={i !== 0}>
           <div class="mini">
-            <img src="/hero/diagram.webp" alt="" />
+            {sidePhoto ? <img src={sidePhoto} alt="" /> : <CarDiagram zone="front" />}
             {g.items.map((f: any, n: number) => { const [px, y] = pins[f.zone] || pins.front; const x = px + 11 * g.items.slice(0, n).filter((o: any) => o.zone === f.zone).length; return (
               <button type="button" class={`pin ${n === 0 ? 'on' : ''}`} style={`left:${x}%;top:${y}%`} data-go={n} aria-label={f.name}><i></i><span>{f.name}</span></button>); })}
           </div>
@@ -130,7 +147,7 @@ const strip = [
             {g.items.length === 0 && <article class="feat"><p>No features added yet.</p></article>}
             {g.items.map((f: any, n: number) => (
               <article class="feat" hidden={n !== 0}>
-                <div class="thumb">{f.image_key || f.zone !== 'front' ? <Img k={f.image_key} alt={f.name} w={300} /> : <img src="/hero/grille.webp" alt="" />}</div>
+                <div class="thumb">{f.image_key || !bundled || f.zone !== 'front' ? <Img k={f.image_key} alt={f.name} w={300} /> : <img src="/hero/grille.webp" alt="" />}</div>
                 <div class="txt">
                   <h3>{f.name}</h3>
                   <p>{f.description || 'Details coming soon.'}</p>
@@ -158,7 +175,7 @@ const strip = [
       <div class="perks">
         {strip.map(([d, a, b, tab]) => <a href={`/cars/${slug}/${tab}`}><svg viewBox="0 0 24 24"><path d={d} /></svg><span>{a}<br />{b}</span></a>)}
       </div>
-      <img class="rear" src="/hero/rear.webp" alt="" />
+      {rearPhoto && <img class="rear" src={rearPhoto} alt="" />}
     </div>
   </section>
   )}
@@ -169,8 +186,8 @@ const strip = [
     if (!stage) return;
     const view = document.getElementById('view'), photo = document.getElementById('photo');
     const noPhoto = () => { photo.hidden = true; view.querySelector('.fallback').hidden = false; };
-    photo.addEventListener('error', noPhoto);
-    if (photo.complete && !photo.naturalWidth) noPhoto();
+    photo?.addEventListener('error', noPhoto);
+    if (photo?.complete && !photo.naturalWidth) noPhoto();
 
     let zoom = 1, x = 0, y = 0;
     const MAX = 5, pointers = new Map();

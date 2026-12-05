@@ -46,8 +46,6 @@ if (Astro.request.method === 'POST' && (!e.perCar || car)) {
         const cols = Object.keys(data), vals = Object.values(data);
         const update = id && !e.onePerCar;
         const statements = [];
-        // only one car is shown on the home page
-        if (key === 'cars' && data.featured) statements.push(DB().prepare('UPDATE cars SET featured=0 WHERE id!=?').bind(id || 0));
         if (update) statements.push(DB().prepare(`UPDATE ${e.table} SET ${cols.map((c) => `${c}=?`).join(',')} WHERE id=?${scope}`).bind(...vals, id, ...scoped));
         else statements.push(DB().prepare(`INSERT ${e.onePerCar ? 'OR REPLACE ' : ''}INTO ${e.table}(${cols.join(',')}) VALUES(${cols.map(() => '?').join(',')})`).bind(...vals));
         await DB().batch(statements);
@@ -64,7 +62,7 @@ const rows = !e.perCar || car ? await all(`SELECT * FROM ${e.table} ${e.perCar ?
 const editId = q.get('edit') ?? (posted ? String(posted.get('id') ?? '') : '');
 const editing: any = e.onePerCar ? rows[0] : rows.find((r: any) => String(r.id) === editId);
 const showForm = !!(editing || q.has('new') || posted || (e.onePerCar && car));
-const value = (f: any) => posted ? (f.type === 'bool' ? (posted.get(f.name) ? 1 : 0) : posted.get(f.name) ?? '') : editing ? editing[f.name] ?? '' : f.initial ?? '';
+const value = (f: any) => posted ? (f.type === 'bool' ? (posted.get(f.name) ? 1 : 0) : posted.get(f.name) ?? '') : editing ? editing[f.name] ?? '' : f.ref === 'brands' && brands.length === 1 ? brands[0].id : f.initial ?? '';
 const label = (name: string) => e.fields.find((f) => f.name === name)?.label ?? name;
 const cell = (row: any, name: string) => e.fields.find((f) => f.name === name)?.type === 'bool' ? (row[name] ? 'Yes' : 'No') : row[name] ?? '—';
 ---

@@ -31,6 +31,8 @@ export function img(key?: string | null, width?: number): string | null {
   if (width && cfg().IMAGE_TRANSFORM === 'true') return `/cdn-cgi/image/width=${width},quality=82,format=auto${base}`;
   return base;
 }
+/** The car shown by the bundled photos in public/hero/. Other cars need their own "Main photo". */
+export const BUNDLED_PHOTO_SLUG = 'land-cruiser-300';
 export const money = (n?: number | null) => (n == null ? '—' : '$' + n.toLocaleString('en-US'));
 export const val = (v: unknown) => (v === null || v === undefined || v === '' ? '—' : String(v));
 

@@ -1,24 +1,24 @@
 ---
 import Admin from '../../layouts/Admin.astro';
-import { all, one, img } from '../../lib/db';
+import { all, one, img, BUNDLED_PHOTO_SLUG } from '../../lib/db';
 import { guard } from '../../lib/auth';
 const user = await guard(Astro);
 if (user instanceof Response) return user;
-const cars = await all(`SELECT c.id, c.name, c.hero_key, b.name AS brand_name FROM cars c JOIN brands b ON b.id=c.brand_id ORDER BY c.featured DESC, c.id`);
+const cars = await all(`SELECT c.id, c.name, c.slug, c.hero_key, b.name AS brand_name FROM cars c JOIN brands b ON b.id=c.brand_id ORDER BY c.featured DESC, c.id`);
 const q = Astro.url.searchParams;
 const car: any = cars.find((c: any) => String(c.id) === q.get('car')) || cars[0];
 const features = car ? await all(`SELECT * FROM car_features WHERE car_id=? AND category IN ('Exterior','Interior','Technology') ORDER BY category, sort, id`, car.id) : [];
 const edit: any = q.get('edit') && car ? await one('SELECT * FROM car_features WHERE id=? AND car_id=?', q.get('edit'), car.id) : null;
 const cats = ['Exterior', 'Interior', 'Technology'];
 const zones = ['front', 'side', 'rear', 'roof', 'wheels', 'interior', 'engine'];
-const photo = img(car?.hero_key) || '/hero/showroom.webp';
+const photo = img(car?.hero_key) || (car?.slug === BUNDLED_PHOTO_SLUG ? '/hero/showroom.webp' : null);
 ---
 <Admin title="Features and hotspots" user={user} active="features">
     {q.get('saved') && <div class="notice">Saved.</div>}
     <div class="pills" style="margin-bottom:20px">{cars.map((c: any) => <a class={`pill ${c.id === car?.id ? 'on' : ''}`} href={`/admin/features?car=${c.id}`}>{c.name}</a>)}</div>
     {car && (
     <>
-    <p class="muted" style="margin-bottom:14px">The home page shows the car marked "Show on home page" (the first one in this list).</p>
+    <p class="muted" style="margin-bottom:14px">Cars marked "Show on home page" appear on the home page. With more than one, visitors can switch between them.</p>
     <form method="post" action="/api/admin" class="box">
       <h3 style="margin-bottom:14px">{edit ? `Edit: ${edit.name}` : 'Add feature'}</h3>
       <input type="hidden" name="car_id" value={car.id} /><input type="hidden" name="id" value={edit?.id ?? ''} />
@@ -35,12 +35,15 @@ const photo = img(car?.hero_key) || '/hero/showroom.webp';
           <label class="chk"><input type="checkbox" name="verified" checked={!!edit?.verified} /> Details verified (removes the "Sample" label)</label>
         </div>
         <div>
+          {!photo && <div class="notice">Add a "Main photo" to this car in <a href={`/admin/data/cars?edit=${car.id}`}><u>Cars</u></a> first, then place hotspots on it.</div>}
+          {photo && (<>
           <p style="margin-bottom:8px">Click on the photo to place the hotspot. Keep it outside the shaded areas, which the home page panels cover.</p>
           <div id="picker" style="position:relative;aspect-ratio:1672/941;overflow:hidden;border-radius:12px;cursor:crosshair">
             <img src={photo} alt="Car photo" style="width:100%;height:100%;object-fit:cover;pointer-events:none" />
             {['left:0;top:12%;width:23%;height:56%', 'right:2%;top:20%;width:22%;height:50%', 'left:0;right:0;bottom:0;height:27%'].map((s) => <i style={`position:absolute;pointer-events:none;background:rgba(229,9,20,.18);${s}`}></i>)}
             <i id="marker" hidden style="position:absolute;width:20px;height:20px;border-radius:50%;background:#e50914;border:5px solid #fff;transform:translate(-50%,-50%);pointer-events:none"></i>
           </div>
+          </>)}
           <div class="grid g2" style="gap:12px;margin-top:12px">
             <div class="field"><label for="hot_x">X (%)</label><input id="hot_x" name="hot_x" type="number" step="0.1" min="0" max="100" value={edit?.hot_x ?? ''} /></div>
             <div class="field"><label for="hot_y">Y (%)</label><input id="hot_y" name="hot_y" type="number" step="0.1" min="0" max="100" value={edit?.hot_y ?? ''} /></div>
