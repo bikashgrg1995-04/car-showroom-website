@@ -70,7 +70,7 @@ export const ENTITIES: Record<string, Entity> = {
   },
   offers: {
     title: 'Offers', singular: 'offer', table: 'offers', order: 'id DESC', list: ['title', 'tag', 'valid_until', 'active'],
-    fields: [{ name: 'title', label: 'Title', required: true, max: 120 }, { name: 'tag', label: 'Tag', max: 30 }, { name: 'car_id', label: 'Car (optional)', type: 'ref', ref: 'cars' }, { name: 'valid_until', label: 'Valid until', type: 'date' }, { name: 'description', label: 'Description', type: 'textarea', max: 800, wide: true }, { name: 'image_key', label: 'Photo', type: 'file', hint: fileHint }, { name: 'active', label: 'Active', type: 'bool', initial: 1 }],
+    fields: [{ name: 'title', label: 'Title', required: true, max: 120, hint: 'Short headline, e.g. Free Service Package' }, { name: 'tag', label: 'Tag', max: 30, suggest: ['Limited Time', 'Special Offer', 'Exclusive Deal'] }, { name: 'highlight', label: 'Big highlight text', max: 40, hint: 'e.g. $5,000 OFF or 0% APR' }, { name: 'subtitle', label: 'Highlight sub-line', max: 80, hint: 'e.g. on Land Cruiser 300' }, { name: 'car_id', label: 'Car (optional)', type: 'ref', ref: 'cars' }, { name: 'valid_until', label: 'Valid until', type: 'date' }, { name: 'description', label: 'Description (shown in the popup)', type: 'textarea', max: 800, wide: true }, { name: 'points', label: 'Benefits (one per line)', type: 'textarea', max: 600, wide: true }, { name: 'terms', label: 'Terms and conditions', type: 'textarea', max: 800, wide: true }, { name: 'image_key', label: 'Photo (optional, the car photo is used if empty)', type: 'file', hint: fileHint }, { name: 'active', label: 'Active', type: 'bool', initial: 1 }],
   },
 };
 

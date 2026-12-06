@@ -1,12 +1,88 @@
 ---
 import Base from '../layouts/Base.astro';
-import Img from '../components/Img.astro';
-import { all } from '../lib/db';
-const offers = await all(`SELECT o.*, c.slug AS car_slug FROM offers o LEFT JOIN cars c ON c.id=o.car_id WHERE o.active=1 ORDER BY o.id DESC`);
+import Ico from '../components/Ico.astro';
+import { all, img, getSettings } from '../lib/db';
+import { cardPhoto } from '../lib/photos';
+import '../styles/cars.css';
+import '../styles/offers.css';
+const today = new Date().toISOString().slice(0, 10);
+const rows = await all(`SELECT o.*, c.slug AS car_slug, c.name AS car_name, c.card_key, c.hero_key FROM offers o LEFT JOIN cars c ON c.id=o.car_id
+  WHERE o.active=1 AND (o.valid_until IS NULL OR o.valid_until='' OR o.valid_until>=?) ORDER BY o.id DESC`, today);
+const lines = (v?: string) => String(v || '').split(/\n+/).map((x) => x.trim()).filter(Boolean);
+const offers = rows.map((o: any) => ({
+  ...o, list: lines(o.points),
+  photo: img(o.image_key, 900) ?? (o.car_slug ? cardPhoto({ slug: o.car_slug, card_key: o.card_key, hero_key: o.hero_key }, 700) : null),
+  own: !!o.image_key,
+}));
+const ends = offers.map((o: any) => o.valid_until).filter(Boolean).sort();
+const endDate = ends[0] || null;
+const s = await getSettings();
+const site = s.site_name || 'Your Showroom';
+const perks = [['tag', 'Limited-Time Offers', "Don't miss out"], ['shield', 'Better Value', 'More benefits'], ['car', 'Test Drive First', 'Book before you decide'], ['phone', 'Talk to Us', 'Ask about any offer']];
+const data = offers.map((o: any) => ({ id: o.id, title: o.title, tag: o.tag, highlight: o.highlight, subtitle: o.subtitle, desc: o.description, list: o.list, terms: o.terms, until: o.valid_until,
+  href: o.car_slug ? `/book-test-drive?car=${o.car_slug}` : '/contact', car: o.car_name }));
 ---
-<Base title="Offers" active="offers">
-  <section class="wrap sec"><span class="eyebrow">Offers</span><h2 style="margin:12px 0 22px">Exclusive Offers</h2>
-    {offers.length===0 ? <p class="glass pad muted">No active offers right now.</p> :
-    <div class="grid g3">{offers.map((o:any)=>(<article class="glass reveal" style="overflow:hidden"><div class="ar169" style="border-radius:0"><Img k={o.image_key} alt={o.title} w={800} /></div><div class="pad">{o.tag && <span class="tag">{o.tag}</span>}<h3 style="margin:12px 0 6px">{o.title}</h3><p class="muted" style="font-size:.9rem">{o.description}</p>{o.valid_until && <p class="muted" style="font-size:.78rem;margin-top:8px">Valid until {o.valid_until}</p>}<a class="btn sm" style="margin-top:14px" href={o.car_slug?`/book-test-drive?car=${o.car_slug}`:'/contact'}>Claim offer →</a></div></article>))}</div>}
-  </section>
+<Base title="Offers" active="offers" description={`Current offers from ${site}`}>
+  <div class="cx of">
+    <section class="of-hero">
+      <img src="/hero/cars-hero.webp" alt="" />
+      <div class="of-copy">
+        <span class="of-eyebrow">Special Offers</span>
+        <h1>Exclusive {site}<br /><em>Offers</em></h1>
+        <p>Drive more. Save more. Enjoy exceptional offers on your favourite vehicles.</p>
+        <a class="cx-btn red" href="#current">Explore Offers →</a>
+      </div>
+    </section>
+    <div class="of-perks">{perks.map(([i, a, b]) => <div class="box"><Ico n={i} /><span><b>{a}</b>{b}</span></div>)}</div>
+    <section id="current" class="of-head">
+      <div><span class="of-eyebrow">Current Offers</span><h2>Special Offers This Month</h2><p>Take advantage of our latest offers and drive home your dream car with greater value.</p></div>
+      {endDate && <div class="of-clock box" id="clock" data-end={endDate} aria-label="Time left on the next offer to end">
+        <span><Ico n="calendar" />Next Offer Ends In</span>
+        <div><b data-u="d">--</b><small>Days</small></div><div><b data-u="h">--</b><small>Hours</small></div><div><b data-u="m">--</b><small>Minutes</small></div><div><b data-u="s">--</b><small>Seconds</small></div>
+      </div>}
+    </section>
+    {offers.length === 0 ? <p class="empty box">No active offers right now. Please check back soon.</p> :
+    <div class="of-grid">{offers.map((o: any) => (
+      <article class="of-card">
+        {o.photo && <img src={o.photo} alt="" class={o.own ? '' : 'cutout'} loading="lazy" />}
+        <div class="ofin">
+          {o.tag && <span class="tag">{o.tag}</span>}
+          <h3>{o.highlight ? <small>{o.title}</small> : o.title}{o.highlight && <b>{o.highlight}</b>}</h3>
+          {o.subtitle && <p class="sub">{o.subtitle}</p>}
+          {o.list.length > 0 && <ul class="checks">{o.list.slice(0, 3).map((x: string) => <li><i><Ico n="check" /></i>{x}</li>)}</ul>}
+          <button type="button" class="cx-btn sm" data-offer={o.id}>Learn More →</button>
+        </div>
+      </article>))}</div>}
+    <section class="of-banner">
+      <div><h2>Special Deals. Greater Journeys.</h2><p>See an offer you like? Take a test drive first, then decide.</p><a class="cx-btn red" href="/book-test-drive">Book Test Drive →</a></div>
+    </section>
+  </div>
+  <dialog id="od" class="of-dlg" aria-labelledby="od-t">
+    <button type="button" class="x" id="od-x" aria-label="Close">✕</button>
+    <span class="tag" id="od-tag"></span>
+    <h2 id="od-t"></h2>
+    <p class="hl" id="od-hl"></p>
+    <p id="od-desc"></p>
+    <ul class="checks" id="od-list"></ul>
+    <p class="until" id="od-until"></p>
+    <details id="od-terms-box"><summary>Terms and conditions</summary><p id="od-terms"></p></details>
+    <div class="acts"><a class="cx-btn red" id="od-go" href="/contact">Claim this offer →</a><button type="button" class="cx-btn" id="od-close">Close</button></div>
+  </dialog>
+  <script is:inline define:vars={{ data }}>
+  (()=>{const $=id=>document.getElementById(id),dlg=$('od');
+  const mark='<i><svg class="ico" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7"/></svg></i>';
+  document.addEventListener('click',e=>{const b=e.target.closest('[data-offer]');if(!b)return;const o=data.find(x=>x.id==b.dataset.offer);if(!o)return;
+   $('od-tag').textContent=o.tag||'';$('od-tag').hidden=!o.tag;$('od-t').textContent=o.title;$('od-hl').textContent=[o.highlight,o.subtitle].filter(Boolean).join(' ');$('od-hl').hidden=!(o.highlight||o.subtitle);
+   $('od-desc').textContent=o.desc||'';$('od-desc').hidden=!o.desc;
+   const ul=$('od-list');ul.textContent='';o.list.forEach(x=>{const li=document.createElement('li');li.innerHTML=mark;li.append(x);ul.append(li)});ul.hidden=!o.list.length;
+   $('od-until').textContent=o.until?'Valid until '+o.until:'';$('od-until').hidden=!o.until;
+   $('od-terms').textContent=o.terms||'';$('od-terms-box').hidden=!o.terms;$('od-terms-box').open=false;
+   $('od-go').href=o.href;$('od-go').textContent=o.car?'Book a test drive: '+o.car+' →':'Contact us about this offer →';
+   dlg.showModal()});
+  $('od-x').onclick=$('od-close').onclick=()=>dlg.close();
+  dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
+  const clock=$('clock');if(clock){const end=new Date(clock.dataset.end+'T23:59:59').getTime(),pad=n=>String(n).padStart(2,'0');
+   const tick=()=>{let t=Math.max(0,Math.floor((end-Date.now())/1000));const v={d:Math.floor(t/86400),h:Math.floor(t%86400/3600),m:Math.floor(t%3600/60),s:t%60};
+    clock.querySelectorAll('[data-u]').forEach(x=>x.textContent=pad(v[x.dataset.u]))};tick();setInterval(tick,1000)}})();
+  </script>
 </Base>
