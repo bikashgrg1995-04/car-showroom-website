@@ -2,7 +2,7 @@
 import { getSettings } from '../lib/db';
 const { site, tagline } = Astro.props;
 const s = await getSettings();
-const links = [['Home','/'],['Cars','/cars'],['3D Explorer','/3d-explorer'],['Offers','/offers'],['About','/about'],['Contact','/contact']];
+const links = [['Home','/'],['Cars','/cars'],['Offers','/offers'],['About','/about'],['Contact','/contact']];
 // Only networks with a real https link in the settings table are shown.
 const social = [
   ['facebook','Facebook','#1877f2','<path d="M14 8h3V4h-3c-2.8 0-4 1.7-4 4v2H7v4h3v7h4v-7h3l1-4h-4V8.500c0-.4.200-.500.600-.500z"/>'],

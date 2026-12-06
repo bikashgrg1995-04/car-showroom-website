@@ -34,13 +34,6 @@ const strip = isBundled(car) ? '/hero/lc-rear-strip.webp' : cardPhoto(car, 600);
           </div>
         </>}
       </div>
-      {!specs && <>
-        <a class="cd-360" href={`/3d-explorer?car=${car.slug}`} aria-label="360 degree view"><b>360°</b><Ico n="rotate" /></a>
-        <div class="cd-views">
-          <a class="on" href={`/3d-explorer?car=${car.slug}`}><Ico n="cube" />3D View</a>
-          <a href={`/3d-explorer?car=${car.slug}&view=exploded`}><Ico n="explode" />Exploded View</a>
-        </div>
-      </>}
     </div>
   </section>
 
