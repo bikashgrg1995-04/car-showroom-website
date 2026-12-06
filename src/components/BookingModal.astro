@@ -1,0 +1,129 @@
+---
+import Ico from './Ico.astro';
+import { all } from '../lib/db';
+import { cardPhoto } from '../lib/photos';
+import { hourLines } from '../lib/contact';
+import '../styles/booking.css';
+const { site, settings } = Astro.props;
+const rows = await all(`SELECT c.slug,c.name,c.tagline,c.year,c.card_key,c.hero_key FROM cars c WHERE c.published=1 ORDER BY c.featured DESC, c.id`);
+const cars = rows.map((c: any) => ({ slug: c.slug, name: c.name, tagline: c.tagline || (c.year ? String(c.year) : ''), photo: cardPhoto(c, 500), cutout: !(c.card_key || c.hero_key) }));
+const hours = hourLines(settings.hours);
+const notes = (settings.booking_notes ?? 'Test drive bookings are subject to vehicle availability.\nPlease arrive 10–15 minutes before your scheduled time.\nBring your valid driving licence for the test drive.').split(/\n+/).map((x: string) => x.trim()).filter(Boolean);
+const place = settings.address || `${site} showroom`;
+---
+<dialog id="bk" class="bk" aria-labelledby="bk-h">
+  <aside class="bk-side">
+    <div class="bk-brand">{site}</div>
+    <div class="bk-title"><span>Test drive booking</span><h2 id="bk-h">Book a <em>Test Drive</em></h2><p id="bk-sub">Experience the thrill of driving your dream car.</p></div>
+    <div class="bk-sel" id="bk-sel" hidden><img id="bk-sel-i" alt="" /><div><b id="bk-sel-n"></b><small id="bk-sel-t"></small></div><span><Ico n="check" />Your selection</span></div>
+    <ul class="bk-perks"><li><Ico n="rotate" />Get behind the wheel at your convenience</li><li><Ico n="shield" />Expert guidance from our team</li><li><Ico n="car" />Find your perfect match</li></ul>
+  </aside>
+  <div class="bk-main">
+    <button type="button" class="bk-x" id="bk-x" aria-label="Close">✕</button>
+    <ol class="bk-steps" id="bk-steps">{['Your Details', 'Select Vehicle', 'Choose Date & Time', 'Confirmation'].map((t, i) => <li data-s={i + 1}><i>{i + 1}</i>{t}</li>)}</ol>
+    <form id="bk-form" novalidate>
+      <section data-p="1">
+        <h3>Your Details</h3><p class="lead">Tell us a bit about yourself to book your test drive.</p>
+        <div class="bk-cols">
+          <div>
+            <label class="f"><Ico n="user" /><span>Full Name *<input name="name" autocomplete="name" maxlength="80" placeholder="Enter your full name" /></span></label>
+            <label class="f"><Ico n="mail" /><span>Email Address *<input name="email" type="email" autocomplete="email" maxlength="120" placeholder="Enter your email address" /></span></label>
+            <label class="f"><Ico n="phone" /><span>Phone Number *<input name="phone" type="tel" autocomplete="tel" maxlength="30" placeholder="Enter your phone number" /></span></label>
+          </div>
+          <aside class="bk-info"><h4>Test Drive Information</h4>
+            <ul class="ticks">{notes.map((n: string) => <li><i><Ico n="check" /></i>{n}</li>)}</ul>
+            {hours.length > 0 && <div class="hrs"><Ico n="calendar" /><span><b>Our Hours</b>{hours.map((h: string) => <small>{h}</small>)}</span></div>}
+          </aside>
+        </div>
+      </section>
+      <section data-p="2" hidden>
+        <h3>Select Vehicle</h3><p class="lead">Choose the vehicle you’d like to test drive.</p>
+        <label class="srch"><Ico n="grid" /><input id="bk-q" type="search" placeholder="Search for a model..." aria-label="Search for a model" /></label>
+        <div class="bk-cars" id="bk-cars" role="radiogroup" aria-label="Vehicle"></div>
+        <p class="none" id="bk-none" hidden>No vehicle matches your search.</p>
+      </section>
+      <section data-p="3" hidden>
+        <h3>Choose Date &amp; Time</h3><p class="lead">Pick your preferred date and an available time slot.</p>
+        <div class="bk-cols dt">
+          <div class="cal"><header><button type="button" id="bk-pm" aria-label="Previous month">‹</button><b id="bk-mo"></b><button type="button" id="bk-nm" aria-label="Next month">›</button></header>
+            <div class="dow">{['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => <span>{d}</span>)}</div><div class="days" id="bk-days"></div></div>
+          <div class="slots"><h4>Available Time Slots</h4><div id="bk-slots"></div></div>
+        </div>
+        <div class="bk-cols dt">
+          <div><h4>Showroom</h4><p class="place"><Ico n="grid" />{place}</p></div>
+          <label class="f sp"><Ico n="chat" /><span>Special request (optional)<input name="request" maxlength="300" placeholder="e.g. Need a larger vehicle for family" /></span></label>
+        </div>
+        <div class="bk-note"><b>Important note</b><ul>{notes.map((n: string) => <li>{n}</li>)}</ul></div>
+      </section>
+      <section data-p="4" hidden>
+        <h3>Review &amp; Confirm</h3><p class="lead">Your test drive booking is almost ready.</p>
+        <div class="bk-sum">
+          <div class="box"><h4><Ico n="user" />Your Information</h4><dl id="bk-s1"></dl></div>
+          <div class="box"><h4><Ico n="car" />Vehicle Selected</h4><div class="veh"><img id="bk-s2i" alt="" /><div><b id="bk-s2n"></b><small id="bk-s2t"></small><a class="cx-btn sm" id="bk-s2l" href="/cars">View Details →</a></div></div></div>
+          <div class="box"><h4><Ico n="calendar" />Test Drive Schedule</h4><dl id="bk-s3"></dl></div>
+          <div class="box"><h4><Ico n="shield" />Important Information</h4><ul class="ticks">{notes.map((n: string) => <li><i><Ico n="check" /></i>{n}</li>)}</ul></div>
+        </div>
+        <label class="agree"><input type="checkbox" id="bk-agree" />I confirm these details are correct and agree to be contacted about this booking.</label>
+      </section>
+      <section data-p="5" hidden class="done"><div class="ok"><Ico n="check" /></div><h3>Thank you!</h3><p id="bk-done"></p><button type="button" class="cx-btn red" id="bk-end">Close</button></section>
+      <p class="bk-err" id="bk-err" role="alert"></p>
+      <div class="bk-nav" id="bk-nav"><button type="button" class="cx-btn" id="bk-back">← Back</button><button type="button" class="cx-btn red" id="bk-next">Next Step →</button></div>
+    </form>
+  </div>
+</dialog>
+<script is:inline define:vars={{ cars, place }}>
+(()=>{const $=id=>document.getElementById(id),dlg=$('bk');if(!dlg)return;
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const form=$('bk-form'),S={step:1,car:null,date:null,time:null,view:new Date()};S.view.setDate(1);
+const TIMES=['09:00 AM','09:30 AM','10:00 AM','10:30 AM','11:00 AM','11:30 AM','02:00 PM','02:30 PM','03:00 PM','03:30 PM','04:00 PM','04:30 PM'];
+const SUB={1:'Experience the thrill of driving your dream car.',2:'Feel the power. Explore the comfort.',3:'Select a convenient date and time for your test drive.',4:'Please review your booking details before confirming.'};
+const photo=c=>c.photo?`<img src="${esc(c.photo)}" alt="" ${c.cutout?'class="cut"':''}>`:'<span class="nop"></span>';
+const val=n=>form.elements[n].value.trim();
+function renderCars(){const q=$('bk-q').value.trim().toLowerCase(),list=cars.filter(c=>!q||c.name.toLowerCase().includes(q));
+ $('bk-cars').innerHTML=list.map(c=>`<button type="button" role="radio" aria-checked="${S.car===c.slug}" class="${S.car===c.slug?'on':''}" data-slug="${esc(c.slug)}">${photo(c)}<b>${esc(c.name)}</b><small>${esc(c.tagline)}</small><i></i></button>`).join('');$('bk-none').hidden=list.length>0}
+function renderCal(){const v=S.view,y=v.getFullYear(),m=v.getMonth(),first=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate(),today=new Date();today.setHours(0,0,0,0);
+ $('bk-mo').textContent=v.toLocaleString('en-US',{month:'long',year:'numeric'});let h='';for(let i=0;i<first;i++)h+='<span></span>';
+ for(let d=1;d<=n;d++){const dt=new Date(y,m,d),iso=`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`,past=dt<today;
+  h+=`<button type="button" data-d="${iso}" ${past?'disabled':''} class="${S.date===iso?'on':''}${dt.getTime()===today.getTime()?' today':''}">${d}</button>`}
+ $('bk-days').innerHTML=h;$('bk-pm').disabled=y===today.getFullYear()&&m===today.getMonth()}
+function renderSlots(){$('bk-slots').innerHTML=TIMES.map(t=>`<button type="button" data-t="${t}" class="${S.time===t?'on':''}">${t}${S.time===t?' ✓':''}</button>`).join('')}
+const car=()=>cars.find(c=>c.slug===S.car);
+const fmt=iso=>new Date(iso+'T12:00:00').toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+function sideCar(){const c=car();$('bk-sel').hidden=!(c&&S.step>=3);if(c){$('bk-sel-i').src=c.photo||'';$('bk-sel-i').hidden=!c.photo;$('bk-sel-n').textContent=c.name;$('bk-sel-t').textContent=c.tagline}}
+function go(n){S.step=n;form.querySelectorAll('[data-p]').forEach(p=>p.hidden=+p.dataset.p!==n);
+ $('bk-steps').querySelectorAll('li').forEach(li=>{const s=+li.dataset.s;li.className=s<n?'done':s===n?'cur':'';li.firstChild.textContent=s<n?'✓':s});
+ $('bk-sub').textContent=SUB[n]||'';$('bk-err').textContent='';$('bk-back').hidden=n===1||n===5;$('bk-nav').hidden=n===5;$('bk-steps').hidden=n===5;
+ $('bk-next').textContent=n===1?'Next Step →':n===2?'Next: Choose Date & Time →':n===3?'Next: Review & Confirm →':'Confirm Booking →';sideCar();
+ if(n===2)renderCars();if(n===3){renderCal();renderSlots()}
+ if(n===4){const c=car();$('bk-s1').innerHTML=`<dt>Full Name</dt><dd>${esc(val('name'))}</dd><dt>Email</dt><dd>${esc(val('email'))}</dd><dt>Phone</dt><dd>${esc(val('phone'))}</dd>`;
+  $('bk-s2i').src=c.photo||'';$('bk-s2i').hidden=!c.photo;$('bk-s2n').textContent=c.name;$('bk-s2t').textContent=c.tagline;$('bk-s2l').href='/cars/'+encodeURIComponent(c.slug);
+  $('bk-s3').innerHTML=`<dt>Date</dt><dd>${esc(fmt(S.date))}</dd><dt>Time</dt><dd>${esc(S.time)}</dd><dt>Showroom</dt><dd>${esc(place)}</dd>`}
+ dlg.querySelector('.bk-main').scrollTo({top:0})}
+function check(){const e=m=>{$('bk-err').textContent=m;return false};
+ if(S.step===1){if(val('name').length<2)return e('Please enter your full name.');if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val('email')))return e('Please enter a valid email address.');if(!/^[+\d][\d\s()\/.-]{6,}$/.test(val('phone')))return e('Please enter a valid phone number.')}
+ if(S.step===2&&!S.car)return e('Please choose a vehicle.');
+ if(S.step===3){if(!S.date)return e('Please choose a date.');if(!S.time)return e('Please choose a time slot.')}
+ if(S.step===4&&!$('bk-agree').checked)return e('Please tick the box to confirm.');return true}
+async function send(){const b=$('bk-next');b.disabled=true;$('bk-err').textContent='';
+ const fd=new FormData();fd.set('car',S.car);fd.set('name',val('name'));fd.set('email',val('email'));fd.set('phone',val('phone'));fd.set('date',S.date);fd.set('time',S.time);
+ fd.set('notes',('Showroom: '+place+(val('request')?' | Request: '+val('request'):'')).slice(0,500));
+ try{const r=await fetch('/api/test-drive',{method:'POST',body:fd});const j=await r.json();if(!r.ok){$('bk-err').textContent=j.message||'Something went wrong.';b.disabled=false;return}
+  $('bk-done').textContent=`${car().name} · ${fmt(S.date)} · ${S.time}. We will contact you shortly to confirm your test drive.`;go(5);$('bk-steps').hidden=true}catch{$('bk-err').textContent='Network error. Please try again.'}b.disabled=false}
+$('bk-next').onclick=()=>{if(!check())return;if(S.step===4)send();else go(S.step+1)};
+$('bk-back').onclick=()=>go(S.step-1);
+form.addEventListener('submit',e=>e.preventDefault());
+form.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'&&e.target.type!=='checkbox'){e.preventDefault();$('bk-next').click()}});
+$('bk-q').oninput=renderCars;
+$('bk-cars').onclick=e=>{const b=e.target.closest('[data-slug]');if(!b)return;S.car=b.dataset.slug;renderCars();sideCar()};
+$('bk-days').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;S.date=b.dataset.d;renderCal()};
+$('bk-slots').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;S.time=b.dataset.t;renderSlots()};
+$('bk-pm').onclick=()=>{S.view.setMonth(S.view.getMonth()-1);renderCal()};$('bk-nm').onclick=()=>{S.view.setMonth(S.view.getMonth()+1);renderCal()};
+$('bk-x').onclick=$('bk-end').onclick=()=>dlg.close();
+dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
+dlg.addEventListener('close',()=>{document.documentElement.style.overflow=''});
+window.openBooking=slug=>{if(dlg.open)return;const done=S.step===5;if(done){form.reset();S.car=S.date=S.time=null;$('bk-agree').checked=false;$('bk-next').disabled=false}
+ if(slug&&cars.some(c=>c.slug===slug))S.car=slug;go(done?1:S.step===5?1:S.step);dlg.showModal();document.documentElement.style.overflow='hidden';setTimeout(()=>form.elements.name.focus(),50)};
+document.addEventListener('click',e=>{const a=e.target.closest('a[href^="/book-test-drive"]');if(!a||e.ctrlKey||e.metaKey||e.shiftKey||a.target==='_blank')return;
+ e.preventDefault();window.openBooking(new URL(a.href,location.origin).searchParams.get('car'))});
+go(1);if(document.body.dataset.openBooking!==undefined)window.openBooking(new URLSearchParams(location.search).get('car'));})();
+</script>
