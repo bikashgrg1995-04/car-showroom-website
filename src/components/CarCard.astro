@@ -1,17 +1,24 @@
 ---
-import Img from './Img.astro';
+import Ico from './Ico.astro';
 import { money, val } from '../lib/db';
-const { car } = Astro.props;
+import { cardPhoto } from '../lib/photos';
+const { car, order } = Astro.props;
+const photo = cardPhoto(car, 800);
+const cutout = !(car.card_key || car.hero_key);
 ---
-<article class="glass car reveal" data-cat={car.category} data-fuel={car.fuel} data-price={car.price ?? 0}>
-  {car.badge && <span class="tag badge">{car.badge}</span>}
-  <a href={`/cars/${car.slug}`} class="im" style="display:block"><Img k={car.card_key || car.hero_key} alt={`${car.brand_name} ${car.name}`} w={800} /></a>
-  <div class="body">
-    <h3>{car.brand_name} {car.name} <span class="muted" style="font-weight:400;font-size:.8rem">{car.year}</span></h3>
-    <div class="meta"><span>{val(car.engine)}</span><span>{val(car.power)}</span><span>{val(car.fuel)}</span></div>
-    <div class="row">
-      <span class="p">{money(car.price)}</span>
-      <span style="display:flex;gap:8px"><a class="btn sm" href={`/cars/${car.slug}`}>View Details →</a><a class="btn sm ghost-red" href={`/3d-explorer?car=${car.slug}`}>3D</a></span>
-    </div>
+<article class="cl-card" data-slug={car.slug} data-brand={car.brand_name} data-cat={car.category || ''} data-fuel={car.fuel || ''} data-price={car.price ?? ''} data-order={order}>
+  <a href={`/cars/${car.slug}`} class="im" tabindex="-1" aria-hidden="true">
+    {photo ? <img src={photo} alt="" class={cutout ? 'cutout' : ''} loading="lazy" /> : <span class="nophoto"><Ico n="car" />No photo yet</span>}
+  </a>
+  {car.badge && <span class="tag">{car.badge}</span>}
+  <button type="button" class="fav" aria-pressed="false" aria-label={`Save ${car.name}`}><Ico n="heart" /></button>
+  <div class="info">
+    <h3>{car.brand_name} {car.name} <small>{car.year}</small></h3>
+    <p><span><Ico n="engine" />{val(car.engine)}</span><span><Ico n="bolt" />{val(car.power)}</span><span><Ico n="fuel" />{val(car.fuel)}</span></p>
+    <b>{money(car.price)}</b>
+  </div>
+  <div class="act">
+    <a class="cx-btn sm" href={`/cars/${car.slug}`}>View Details →</a>
+    <a class="cx-btn sm red-line" href={`/3d-explorer?car=${car.slug}`}><Ico n="cube" />3D Explore</a>
   </div>
 </article>

@@ -7,7 +7,8 @@ import Features from '../../../components/tabs/Features.astro';
 import Gallery from '../../../components/tabs/Gallery.astro';
 import Safety from '../../../components/tabs/Safety.astro';
 import Reviews from '../../../components/tabs/Reviews.astro';
-import { all, one, TABS } from '../../../lib/db';
+import { all, one, val, TABS } from '../../../lib/db';
+import '../../../styles/cars.css';
 
 const { slug, tab } = Astro.params;
 if (!TABS.includes(tab as any)) return Astro.redirect(`/cars/${slug}/overview`, 302);
@@ -16,16 +17,21 @@ if (!car) return new Response('Vehicle not found', { status: 404 });
 
 const id = car.id;
 let data: Record<string, any> = {};
+let figures: string[][] = [];
 if (tab === 'overview') {
   data.highlights = await all('SELECT * FROM car_highlights WHERE car_id=? ORDER BY sort', id);
-  data.gallery = await all('SELECT * FROM car_gallery WHERE car_id=? ORDER BY sort LIMIT 6', id);
+  data.gallery = await all('SELECT * FROM car_gallery WHERE car_id=? ORDER BY sort LIMIT 12', id);
 } else if (tab === 'specifications') {
   data.specs = await all('SELECT * FROM car_specs WHERE car_id=? ORDER BY sort', id);
   data.variants = await all('SELECT * FROM car_variants WHERE car_id=? ORDER BY sort', id);
+  const torque = car.torque || data.specs.find((s:any)=>s.label==='Maximum torque')?.value;
+  figures = [['calendar','Model Year',val(car.year)],['engine','Engine',val(car.engine)],['bolt','Max Power',val(car.power)],['fuel','Fuel Efficiency',val(car.efficiency)],
+    ['drop','Fuel Type',val(car.fuel)],['gears','Transmission',val(car.transmission)],['axle','Drivetrain',val(car.drivetrain)],['gear','Max Torque',val(torque)]];
 } else if (tab === 'features') {
   data.features = await all('SELECT * FROM car_features WHERE car_id=? ORDER BY category, sort', id);
 } else if (tab === 'gallery') {
   data.items = await all('SELECT * FROM car_gallery WHERE car_id=? ORDER BY sort', id);
+  data.highlights = await all('SELECT * FROM car_highlights WHERE car_id=? ORDER BY sort LIMIT 5', id);
 } else if (tab === 'safety') {
   data.rating = await one('SELECT * FROM car_safety_rating WHERE car_id=?', id);
   data.items = await all('SELECT * FROM car_safety WHERE car_id=? ORDER BY section, sort', id);
@@ -37,8 +43,8 @@ if (tab === 'overview') {
 }
 const names: Record<string,string> = { overview:'Overview', specifications:'Specifications', features:'Features', gallery:'Gallery', safety:'Safety', reviews:'Reviews' };
 ---
-<Base title={`${car.brand_name} ${car.name} – ${names[tab!]}`} active="cars" description={car.tagline}>
-  <DetailShell car={car} tab={tab}>
+<Base bodyClass="onescreen" title={`${car.brand_name} ${car.name} – ${names[tab!]}`} active="cars" description={car.tagline}>
+  <DetailShell car={car} tab={tab} figures={figures}>
     {tab === 'overview' && <Overview car={car} {...data} />}
     {tab === 'specifications' && <Specs car={car} {...data} />}
     {tab === 'features' && <Features car={car} {...data} />}

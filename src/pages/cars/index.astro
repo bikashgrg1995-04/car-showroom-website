@@ -1,44 +1,99 @@
 ---
 import Base from '../../layouts/Base.astro';
 import CarCard from '../../components/CarCard.astro';
-import { all } from '../../lib/db';
-const q = (Astro.url.searchParams.get('q') || '').trim();
+import Ico from '../../components/Ico.astro';
+import { all, money, getSettings } from '../../lib/db';
+import { cardPhoto } from '../../lib/photos';
+import '../../styles/cars.css';
+const q = (Astro.url.searchParams.get('q') || '').trim().slice(0, 60);
 let sql = `SELECT c.*, b.name AS brand_name FROM cars c JOIN brands b ON b.id=c.brand_id WHERE c.published=1`;
 const binds: string[] = [];
 if (q) { sql += ` AND (c.name LIKE ? OR b.name LIKE ? OR c.category LIKE ?)`; binds.push(`%${q}%`, `%${q}%`, `%${q}%`); }
 sql += ' ORDER BY c.featured DESC, c.id';
 const cars = await all(sql, ...binds);
-const cats = [...new Set(cars.map((c:any)=>c.category).filter(Boolean))] as string[];
-const fuels = [...new Set(cars.map((c:any)=>c.fuel).filter(Boolean))] as string[];
-const brands = [...new Set(cars.map((c:any)=>c.brand_name))] as string[];
+const uniq = (k:string) => [...new Set(cars.map((c:any)=>c[k]).filter(Boolean))] as string[];
+const cats = uniq('category'), fuels = uniq('fuel'), brands = uniq('brand_name');
+const pills = [...cats.map(v=>['cat',v]), ...fuels.filter(f=>/hybrid|electric/i.test(f) && !cats.includes(f)).map(v=>['fuel',v])];
+const prices = cars.map((c:any)=>c.price).filter((p:any)=>p!=null) as number[];
+const lo = prices.length ? Math.floor(Math.min(...prices)/1000)*1000 : 0;
+const hi = prices.length ? Math.ceil(Math.max(...prices)/1000)*1000 : 0;
+const s = await getSettings();
+const site = s.site_name || 'Your Showroom';
+const bundled = !cars.some((c:any)=>c.slug==='land-cruiser-300' && c.hero_key);
+const promo = cars.length ? cardPhoto(cars[cars.length-1], 500) : null;
 ---
-<Base title="Cars" active="cars">
-  <section class="hero" style="min-height:260px"><div class="bg"></div><div class="wrap"><span class="eyebrow">Our range</span><h1 style="margin:14px 0">{q ? `Results for “${q}”` : 'Find Your Perfect Car'}</h1><p class="sub muted">Innovation. Performance. Elegance.</p></div></section>
-  <div class="wrap sec">
-    <div class="grid listing" style="grid-template-columns:260px 1fr;gap:24px">
-      <aside class="glass pad filters">
-        <h3>Filter Cars</h3>
-        <h4>Brand</h4>{brands.map(b=><label class="chk"><input type="checkbox" data-f="brand" value={b} checked />{b}</label>)}
-        <h4>Category</h4>{cats.map(c=><label class="chk"><input type="checkbox" data-f="cat" value={c} />{c}</label>)}
-        <h4>Fuel</h4>{fuels.map(c=><label class="chk"><input type="checkbox" data-f="fuel" value={c} />{c}</label>)}
-        <button class="btn block sm" id="reset" style="margin-top:18px">Reset</button>
-      </aside>
-      <div>
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;gap:12px;flex-wrap:wrap">
-          <span class="muted" id="count">{cars.length} vehicles</span>
-          <select class="in" style="width:auto" id="sort" aria-label="Sort"><option value="pop">Sort by: Popularity</option><option value="lo">Price: Low to High</option><option value="hi">Price: High to Low</option></select>
+<Base title="Cars" active="cars" bodyClass="onescreen">
+  <div class="cx cl">
+    <section class="cl-hero">
+      <div class="cl-stage">
+        {bundled && <img src="/hero/cars-hero.webp" alt="" />}
+        <div class="cl-title">
+          <span>Our Range</span>
+          <h1>{q ? `Results for “${q}”` : `Find Your Perfect ${brands.length === 1 ? brands[0] : 'Car'}`}</h1>
+          <p>Innovation. Performance. Elegance.</p>
         </div>
-        <div class="grid g3" id="cars">{cars.map((c:any)=><CarCard car={c} />)}</div>
-        {cars.length === 0 && <p class="glass pad muted">No vehicles match your search.</p>}
       </div>
+    </section>
+    <div class="cl-panel glass">
+      <aside class="cl-filters box" id="filters">
+        <header><h2><Ico n="filter" />Filter Cars</h2><button type="button" id="reset">Reset<Ico n="reset" /></button></header>
+        <div class="cl-fields">
+          <fieldset><legend>Brand</legend>{brands.map(b=><label><Ico n="car" />{b}<input type="checkbox" data-f="brand" value={b} /></label>)}</fieldset>
+          <fieldset><legend>Category</legend>{cats.map(c=><label><Ico n="car" />{c}<input type="checkbox" data-f="cat" value={c} /></label>)}</fieldset>
+          {hi > lo && <fieldset class="price"><legend>Price Range</legend>
+            <div class="dual" id="dual"><u></u><input type="range" id="pmin" min={lo} max={hi} step="500" value={lo} aria-label="Lowest price" /><input type="range" id="pmax" min={lo} max={hi} step="500" value={hi} aria-label="Highest price" /></div>
+            <p><span id="plo">{money(lo)}</span><span id="phi">{money(hi)}</span></p>
+          </fieldset>}
+          <fieldset><legend>Fuel Type</legend>{fuels.map(c=><label><Ico n="fuel" />{c}<input type="checkbox" data-f="fuel" value={c} /></label>)}</fieldset>
+        </div>
+        <button type="button" class="cx-btn red-line wide" id="applyf">Apply Filters →</button>
+      </aside>
+      <section class="cl-main">
+        <div class="cl-bar">
+          <div class="chips" id="pills"><button type="button" class="chip on" data-k="">All Cars</button>{pills.map(([k,v])=><button type="button" class="chip" data-k={k} data-v={v}>{v}</button>)}</div>
+          <button type="button" class="chip cl-toggle" id="toggle" aria-expanded="false" aria-controls="filters"><Ico n="filter" />Filters</button>
+          <label class="sort"><Ico n="sort" />Sort by:<select id="sort" aria-label="Sort"><option value="pop">Popularity</option><option value="lo">Price: Low to High</option><option value="hi">Price: High to Low</option></select></label>
+        </div>
+        <p class="sr" id="count" aria-live="polite">{cars.length} vehicles</p>
+        <div class="cl-grid" id="cars">{cars.map((c:any,i:number)=><CarCard car={c} order={i} />)}</div>
+        <p class="empty" id="none" hidden={cars.length>0}>No vehicles match your search. <a href="/cars">Show all cars</a></p>
+      </section>
+    </div>
+    <div class="cl-foot">
+      <div class="cd-mark"><strong>{site}</strong>{s.tagline && <em>{s.tagline}</em>}</div>
+      <nav class="pager" id="pager" aria-label="Pages"></nav>
+      <a class="cl-promo" href="/book-test-drive">{promo && <img src={promo} alt="" loading="lazy" />}<span><b>Experience the future with {site}</b>Book your test drive today.</span><i>›</i></a>
     </div>
   </div>
   <script is:inline>
-  (()=>{const box=document.getElementById('cars');const cards=[...box.children];
-  const vals=k=>[...document.querySelectorAll(`[data-f=${k}]:checked`)].map(x=>x.value);
-  function apply(){const cat=vals('cat'),fuel=vals('fuel');let n=0;cards.forEach(c=>{const ok=(!cat.length||cat.includes(c.dataset.cat))&&(!fuel.length||fuel.includes(c.dataset.fuel));c.style.display=ok?'':'none';if(ok)n++});document.getElementById('count').textContent=n+' vehicles'}
-  document.querySelectorAll('[data-f]').forEach(i=>i.onchange=apply);
-  document.getElementById('reset').onclick=()=>{document.querySelectorAll('[data-f=cat],[data-f=fuel]').forEach(i=>i.checked=false);apply()};
-  document.getElementById('sort').onchange=e=>{const v=e.target.value;const s=[...cards];if(v!=='pop')s.sort((a,b)=>(v==='lo'?1:-1)*(a.dataset.price-b.dataset.price));s.forEach(c=>box.appendChild(c))};})();
+  (()=>{const $=id=>document.getElementById(id),grid=$('cars'),cards=[...grid.children],PER=6;let page=1;
+  const boxes=[...document.querySelectorAll('[data-f]')],vals=k=>boxes.filter(x=>x.dataset.f===k&&x.checked).map(x=>x.value);
+  const pmin=$('pmin'),pmax=$('pmax'),usd=n=>'$'+Number(n).toLocaleString('en-US');
+  function range(){if(!pmin)return[null,null];let a=+pmin.value,b=+pmax.value;if(a>b)[a,b]=[b,a];const lo=+pmin.min,span=pmin.max-lo;
+   $('plo').textContent=usd(a);$('phi').textContent=usd(b);$('dual').style.setProperty('--a',(a-lo)/span*100+'%');$('dual').style.setProperty('--b',(b-lo)/span*100+'%');
+   return[a>lo?a:null,b<+pmin.max?b:null]}
+  function apply(reset=true){if(reset)page=1;const brand=vals('brand'),cat=vals('cat'),fuel=vals('fuel'),[a,b]=range(),sort=$('sort').value;
+   const ok=cards.filter(c=>(!brand.length||brand.includes(c.dataset.brand))&&(!cat.length||cat.includes(c.dataset.cat))&&(!fuel.length||fuel.includes(c.dataset.fuel))&&(a===null||+c.dataset.price>=a)&&(b===null||(c.dataset.price!==''&&+c.dataset.price<=b)));
+   const price=c=>c.dataset.price===''?(sort==='lo'?Infinity:-Infinity):+c.dataset.price;
+   ok.sort((x,y)=>sort==='pop'?x.dataset.order-y.dataset.order:sort==='lo'?price(x)-price(y):price(y)-price(x));
+   const pages=Math.max(1,Math.ceil(ok.length/PER));page=Math.min(page,pages);
+   cards.forEach(c=>c.hidden=true);ok.forEach((c,i)=>{grid.appendChild(c);c.hidden=Math.floor(i/PER)!==page-1});
+   $('count').textContent=ok.length+' vehicles';$('none').hidden=ok.length>0;
+   const btn=(p,t,label,on,off)=>`<button type="button" data-p="${p}" aria-label="${label}"${on?' class="on" aria-current="page"':''}${off?' disabled':''}>${t}</button>`;
+   $('pager').innerHTML=btn(page-1,'‹','Previous page',false,page===1)+Array.from({length:pages},(_,i)=>btn(i+1,i+1,'Page '+(i+1),i+1===page)).join('')+btn(page+1,'›','Next page',false,page===pages);
+   document.querySelectorAll('#pills .chip').forEach(p=>{const k=p.dataset.k;const on=k?vals(k).includes(p.dataset.v)&&vals('cat').length+vals('fuel').length===1:!cat.length&&!fuel.length;p.classList.toggle('on',on)})}
+  boxes.forEach(i=>i.onchange=()=>apply());
+  if(pmin)pmin.oninput=pmax.oninput=()=>apply();
+  $('sort').onchange=()=>apply();
+  $('pills').onclick=e=>{const p=e.target.closest('.chip');if(!p)return;boxes.forEach(x=>{if(x.dataset.f!=='brand')x.checked=x.dataset.f===p.dataset.k&&x.value===p.dataset.v});apply()};
+  $('pager').onclick=e=>{const b=e.target.closest('button');if(!b)return;page=+b.dataset.p;apply(false);if(innerWidth<1100)grid.scrollIntoView({behavior:'smooth'})};
+  $('reset').onclick=()=>{boxes.forEach(i=>i.checked=false);if(pmin){pmin.value=pmin.min;pmax.value=pmax.max}$('sort').value='pop';apply()};
+  const tog=on=>{$('filters').classList.toggle('open',on);$('toggle').setAttribute('aria-expanded',String(on))};
+  $('toggle').onclick=()=>tog(!$('filters').classList.contains('open'));
+  $('applyf').onclick=()=>{apply();if(innerWidth<900){tog(false);grid.scrollIntoView({behavior:'smooth'})}};
+  let saved=[];try{saved=JSON.parse(localStorage.getItem('favs'))||[]}catch(e){}
+  cards.forEach(c=>{const b=c.querySelector('.fav'),s=c.dataset.slug;b.setAttribute('aria-pressed',String(saved.includes(s)));
+   b.onclick=()=>{saved=saved.includes(s)?saved.filter(x=>x!==s):[...saved,s];b.setAttribute('aria-pressed',String(saved.includes(s)));try{localStorage.setItem('favs',JSON.stringify(saved))}catch(e){}}});
+  apply();})();
   </script>
 </Base>

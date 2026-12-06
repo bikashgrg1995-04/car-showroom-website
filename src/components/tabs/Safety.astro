@@ -1,49 +1,75 @@
 ---
+import Ico from '../Ico.astro';
 import CarDiagram from '../CarDiagram.astro';
 import { val } from '../../lib/db';
-const { rating, items } = Astro.props;
-const sections: [string,string][] = [['passive','Passive Safety'],['active','Active Safety'],['adas','Advanced Driver Assistance']];
-const first = items[0];
+import { isBundled, cardPhoto } from '../../lib/photos';
+const { car, rating, items } = Astro.props;
+const names: Record<string,string> = { passive:'Passive Safety', active:'Active Safety', adas:'Driver Assistance' };
+const count = (k:string) => items.filter((x:any)=>x.section===k).length;
+const data = items.map((f:any)=>({ id:f.id, name:f.name, sec:f.section, desc:f.description, how:f.how_it_works, benefit:f.benefit, zone:f.zone, verified:!!f.verified }));
+const demo = isBundled(car);
+const scene = demo ? '/hero/lc-radar.webp' : cardPhoto(car, 900);
+const source = /^https:\/\//.test(rating?.source_url || '') ? rating.source_url : null;
 ---
-<div class="grid" style="gap:22px">
-  <div class="glass pad reveal">
-    <span class="eyebrow">Safety Overview</span>
-    {rating ? (
-      <div class="bigfig" style="margin-top:20px">
-        <div><b>{rating.stars ?? '—'}<small style="font-size:1rem"> / 5</small></b><span>Overall · {val(rating.organization)} · {val(rating.test_year)}</span></div>
-        <div><b>{val(rating.adult)}</b><span>Adult occupant</span></div>
-        <div><b>{val(rating.child)}</b><span>Child occupant</span></div>
-        <div><b>{val(rating.pedestrian)}</b><span>Pedestrian · Assist {val(rating.assist)}</span></div>
+<div class="sf" id="sx" data-items={JSON.stringify(data)}>
+  <section class="sf-scene">
+    {scene && <img src={scene} alt="" class={demo ? '' : 'cutout'} />}
+    <div class="sf-copy" aria-live="polite">
+      <div id="s-home">
+        <span class="cx-h">Advanced Safety</span>
+        <h2>Drive with<br />Complete Confidence</h2>
+        <p>{items.length ? `Explore the safety systems listed for the ${car.name}. Choose one to see what it does.` : 'No safety information added for this vehicle yet.'}</p>
+        <div class="badges">
+          <span><Ico n="shield" />{count('passive')} Passive</span><span><Ico n="star" />{count('active')} Active</span><span><Ico n="car" />{count('adas')} Driver Assist</span>
+        </div>
       </div>
-    ) : <p class="muted" style="margin-top:16px">Independent safety rating data is not available for this vehicle. Ratings are shown only when verified.</p>}
-  </div>
-
-  {items.length === 0 ? <p class="glass pad muted">No safety information added for this vehicle yet.</p> :
-  <div class="explorer" id="sx" data-items={JSON.stringify(items.map((f:any)=>({id:f.id,name:f.name,sec:f.section,desc:f.description,how:f.how_it_works,benefit:f.benefit,zone:f.zone,verified:!!f.verified})))}>
-    <aside class="glass dark pad catlist" style="max-height:640px;overflow:auto">
-      {sections.map(([k,t]) => items.some((x:any)=>x.section===k) && (<><h4>{t}</h4>{items.filter((x:any)=>x.section===k).map((x:any)=><button class={`fbtn ${x.id===first.id?'on':''}`} data-id={x.id}>{x.name}<span>›</span></button>)}</>))}
-    </aside>
-    <div class="stage">
-      <div class="glass pad"><div class="viz"><CarDiagram zone={first.zone} /></div><p class="muted" style="font-size:.78rem;text-align:center">Highlighted zone shows where the system acts on the vehicle.</p></div>
-      <div class="glass pad" aria-live="polite">
-        <span class="eyebrow" id="s-sec">{sections.find(s=>s[0]===first.section)?.[1]}</span>
-        <h2 id="s-name" style="margin:14px 0 10px">{first.name}</h2>
-        <span class="sample" id="s-sample" style={first.verified?'display:none':''}>Sample content – not verified</span>
-        <p class="muted" id="s-desc" style="margin:12px 0">{first.description || 'Description will be added.'}</p>
-        <h3 style="font-size:.78rem;letter-spacing:.16em;text-transform:uppercase;color:var(--silver);margin-top:18px">How it works</h3>
-        <p id="s-how" style="margin:6px 0">{first.how_it_works || '—'}</p>
-        <h3 style="font-size:.78rem;letter-spacing:.16em;text-transform:uppercase;color:var(--silver);margin-top:18px">Driver benefit</h3>
-        <ul class="benefits"><li id="s-ben">{first.benefit || '—'}</li></ul>
+      <div id="s-detail" hidden>
+        <span class="cx-h" id="s-sec"></span>
+        <h2 id="s-name"></h2>
+        <span class="sample" id="s-sample">Sample content – not verified</span>
+        <p id="s-desc"></p>
+        <p><b>How it works:</b> <span id="s-how"></span></p>
+        <p><b>Driver benefit:</b> <span id="s-ben"></span></p>
+        <button type="button" class="cx-btn sm" id="s-back">← Overview</button>
       </div>
     </div>
-  </div>}
+    <div class="sf-zone" id="s-zone" hidden><CarDiagram zone="front" /></div>
+  </section>
+  <aside class="sf-list">
+    {items.length === 0 && <p class="empty">Nothing listed yet.</p>}
+    {items.map((x:any) => <button type="button" class="row box" data-id={x.id} data-sec={x.section}><Ico n="car" /><span><b>{x.name}</b><small>{names[x.section] || x.section}</small></span><i>→</i></button>)}
+  </aside>
+  <div class="sf-cards">
+    <article class="box">
+      {demo && <img src="/hero/safety-road.webp" alt="Illustration of a driver assistance sensor" class="art" loading="lazy" />}
+      <div><h3 class="cx-h">Driver Assistance</h3><p>Systems that watch the road and help you avoid trouble.</p>
+        {count('adas') > 0 ? <button type="button" class="cx-btn sm red-line" data-open="adas">Explore in Detail →</button> : <small>Not listed yet.</small>}</div>
+    </article>
+    <article class="box" id="s-rating">
+      <div><h3>Safety Rating</h3>
+      {rating ? <>
+        <p>{val(rating.organization)} · {val(rating.test_year)}</p>
+        <p class="scores">Adult {val(rating.adult)} · Child {val(rating.child)}<br />Pedestrian {val(rating.pedestrian)} · Assist {val(rating.assist)}</p>
+        {source && <a class="cx-btn sm" href={source} target="_blank" rel="noopener noreferrer">View Source →</a>}
+      </> : <p>Independent safety rating data is not available for this vehicle. Ratings are shown only when verified.</p>}</div>
+      {rating?.stars != null && <div class="rate"><b>{val(rating.organization)}</b><span aria-label={`${rating.stars} out of 5 stars`}>{Array.from({length:5},(_,i)=><i class={i<rating.stars?'f':''}>★</i>)}</span></div>}
+    </article>
+    <article class="box">
+      {demo && <img src="/hero/safety-frame.webp" alt="Illustration of a vehicle body frame" class="art end" loading="lazy" />}
+      <div><h3 class="cx-h">Occupant Protection</h3><p>Features that protect everyone on board.</p>
+        {count('passive') > 0 ? <button type="button" class="cx-btn sm" data-open="passive">Learn More →</button> : <small>Not listed yet.</small>}</div>
+    </article>
+  </div>
 </div>
 <script is:inline>
-(()=>{const root=document.getElementById('sx');if(!root)return;const items=JSON.parse(root.dataset.items);const $=id=>document.getElementById(id);
-const T={passive:'Passive Safety',active:'Active Safety',adas:'Advanced Driver Assistance'};
-root.addEventListener('click',e=>{const b=e.target.closest('.fbtn');if(!b)return;const it=items.find(x=>x.id==b.dataset.id);
- root.querySelectorAll('.fbtn').forEach(x=>x.classList.toggle('on',x===b));
+(()=>{const root=document.getElementById('sx');if(!root)return;const items=JSON.parse(root.dataset.items),$=id=>document.getElementById(id);
+const T={passive:'Passive Safety',active:'Active Safety',adas:'Driver Assistance'};const rows=[...root.querySelectorAll('.sf-list .row')];
+function show(it){$('s-home').hidden=!!it;$('s-detail').hidden=!it;$('s-zone').hidden=!it;rows.forEach(r=>r.classList.toggle('on',!!it&&r.dataset.id==it.id));if(!it)return;
  $('s-sec').textContent=T[it.sec]||it.sec;$('s-name').textContent=it.name;$('s-desc').textContent=it.desc||'Description will be added.';
- $('s-how').textContent=it.how||'—';$('s-ben').textContent=it.benefit||'—';$('s-sample').style.display=it.verified?'none':'';
- root.querySelectorAll('[data-zone]').forEach(x=>x.classList.toggle('on',x.dataset.zone===it.zone));});})();
+ $('s-how').textContent=it.how||'—';$('s-ben').textContent=it.benefit||'—';$('s-sample').hidden=it.verified;
+ root.querySelectorAll('[data-zone]').forEach(x=>x.classList.toggle('on',x.dataset.zone===it.zone));
+ const row=rows.find(r=>r.dataset.id==it.id),box=row.parentElement;box.scrollTo({top:row.offsetTop-box.offsetTop,behavior:'smooth'});
+ if(innerWidth<1100)$('s-name').scrollIntoView({behavior:'smooth',block:'center'})}
+root.addEventListener('click',e=>{const r=e.target.closest('.sf-list .row');if(r)return show(items.find(x=>x.id==r.dataset.id));
+ const o=e.target.closest('[data-open]');if(o)return show(items.find(x=>x.sec===o.dataset.open));if(e.target.closest('#s-back'))show(null)});})();
 </script>

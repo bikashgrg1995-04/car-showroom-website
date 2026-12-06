@@ -1,43 +1,52 @@
 ---
-import Img from '../Img.astro';
-import { img } from '../../lib/db';
-const { items } = Astro.props;
-const cats = ['All','Exterior','Interior','Details','Engine','Lifestyle'];
-const data = items.map((g:any)=>({src:img(g.image_key,1800),thumb:img(g.image_key,300),title:g.title||'',cat:g.category}));
+import Ico from '../Ico.astro';
+import { shots, isBundled, heroPhoto } from '../../lib/photos';
+const { car, items, highlights = [] } = Astro.props;
+const data = shots(car, items);
+const cats = [...new Set(data.map(g=>g.cat))];
+const aside = isBundled(car) ? '/hero/lc-grille.webp' : heroPhoto(car).src;
 ---
-{items.length === 0 ? <p class="glass pad muted">No gallery images uploaded for this vehicle yet.</p> :
-<div id="gx" data-items={JSON.stringify(data)}>
-  <div class="pills" style="margin-bottom:20px">{cats.map((c,i)=><button class={`pill ${i===0?'on':''}`} data-cat={c}>{c}</button>)}</div>
-  <div class="stagebig" id="g-stage">
-    <div id="g-main" style="width:100%;height:100%;transition:opacity .35s"></div>
-    <button class="ctl" id="g-prev" style="left:18px;top:50%;transform:translateY(-50%)" aria-label="Previous">‹</button>
-    <button class="ctl" id="g-next" style="right:18px;top:50%;transform:translateY(-50%)" aria-label="Next">›</button>
-    <button class="ctl" id="g-full" style="right:18px;top:18px" aria-label="Fullscreen">⛶</button>
-    <div class="counter" id="g-count"></div>
+{data.length === 0 ? <p class="empty">No gallery images uploaded for this vehicle yet.</p> :
+<div class="gl" id="gx" data-items={JSON.stringify(data)}>
+  <section class="gl-main">
+    <img id="g-main" src={data[0].src} alt={data[0].title || car.name} />
+    <div class="counter"><Ico n="camera" /><span id="g-count">1 / {data.length}</span></div>
+    <button type="button" class="ctl full" id="g-full" aria-label="Fullscreen"><Ico n="expand" /></button>
+    <button type="button" class="ctl gl-l" id="g-prev" aria-label="Previous">‹</button>
+    <button type="button" class="ctl gl-r" id="g-next" aria-label="Next">›</button>
+    <div class="caption" id="g-cap">{data[0].title}</div>
+    {cats.length > 1 && <div class="gl-cats">{['All', ...cats].map((c,i)=><button type="button" class={`chip ${i===0?'on':''}`} data-cat={c}>{c}</button>)}</div>}
+  </section>
+  <aside class="gl-note box">
+    {aside && <img src={aside} alt="" class={isBundled(car) ? '' : 'cutout'} loading="lazy" />}
+    <div>
+      <span class="cx-h">Gallery Highlights</span>
+      <h2>{car.intro_title || `A closer look at the ${car.name}`}</h2>
+      <p>{car.intro_text || 'Photos of the exterior, interior and details.'}</p>
+      <ul class="checks">{highlights.map((h:any)=><li><i><Ico n="check" /></i>{h.text}</li>)}</ul>
+    </div>
+  </aside>
+  <div class="gl-strip">
+    <button type="button" class="arrow" data-step="-1" aria-label="Previous">‹</button>
+    <div class="reel" id="g-thumbs"></div>
+    <button type="button" class="arrow" data-step="1" aria-label="Next">›</button>
   </div>
-  <div class="thumbs" id="g-thumbs"></div>
-  <div class="masonry" id="g-grid" style="margin-top:26px"></div>
-  <div class="lightbox" id="lb"><button class="ctl btn x" id="lb-x" aria-label="Close">✕</button><button class="btn" id="lb-p" style="position:absolute;left:20px">‹</button><img id="lb-i" alt="" /><button class="btn" id="lb-n" style="position:absolute;right:20px">›</button></div>
+  <div class="lightbox" id="lb" role="dialog" aria-label="Photo viewer"><button class="btn x" id="lb-x" aria-label="Close">✕</button><button class="btn" id="lb-p" style="position:absolute;left:20px" aria-label="Previous">‹</button><img id="lb-i" alt="" /><button class="btn" id="lb-n" style="position:absolute;right:20px" aria-label="Next">›</button></div>
 </div>}
 <script is:inline>
 (()=>{const root=document.getElementById('gx');if(!root)return;const all=JSON.parse(root.dataset.items);
-let list=all,i=0;const $=id=>document.getElementById(id);
-const ph='<div class="ph">No image</div>';
+let list=all,i=0;const $=id=>document.getElementById(id),lb=$('lb');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const node=(g,full)=>g.src?`<img src="${esc(full?g.src:g.thumb||g.src)}" alt="${esc(g.title)}" loading="lazy">`:ph;
-function show(n){i=(n+list.length)%list.length;const m=$('g-main');m.style.opacity=0;setTimeout(()=>{m.innerHTML=node(list[i],true);m.firstChild.style.cssText='width:100%;height:100%;object-fit:cover';m.style.opacity=1},150);
- $('g-count').textContent=String(i+1).padStart(2,'0')+' / '+String(list.length).padStart(2,'0');
- [...$('g-thumbs').children].forEach((t,k)=>t.classList.toggle('on',k===i));}
-function render(){$('g-thumbs').innerHTML=list.map((g,k)=>`<button data-k="${k}" class="${k===0?'on':''}">${node(g)}</button>`).join('');
- $('g-grid').innerHTML=list.map((g,k)=>`<figure data-k="${k}">${node(g,true)}<figcaption>${esc(g.title||g.cat)}</figcaption></figure>`).join('');
- if(list.length){show(0)}else{$('g-main').innerHTML='<div class="ph">No images in this category</div>';$('g-count').textContent='00 / 00'}}
-root.querySelectorAll('.pill').forEach(p=>p.addEventListener('click',()=>{root.querySelectorAll('.pill').forEach(x=>x.classList.toggle('on',x===p));list=p.dataset.cat==='All'?all:all.filter(g=>g.cat===p.dataset.cat);render();}));
-$('g-prev').onclick=()=>show(i-1);$('g-next').onclick=()=>show(i+1);
+function show(n){i=(n+list.length)%list.length;const g=list[i];$('g-main').src=g.src;$('g-main').alt=g.title;$('g-cap').textContent=g.title;
+ $('g-count').textContent=(i+1)+' / '+list.length;if(lb.classList.contains('open'))$('lb-i').src=g.src;
+ const reel=$('g-thumbs');[...reel.children].forEach((t,k)=>t.classList.toggle('on',k===i));const t=reel.children[i];reel.scrollTo({left:t.offsetLeft-reel.offsetLeft-reel.clientWidth/2+t.clientWidth/2,behavior:'smooth'})}
+function render(){$('g-thumbs').innerHTML=list.map((g,k)=>`<button type="button" data-k="${k}" aria-label="${esc(g.title||'Photo '+(k+1))}"><img src="${esc(g.thumb)}" alt="" loading="lazy"></button>`).join('');show(0)}
+root.querySelectorAll('.gl-cats .chip').forEach(p=>p.onclick=()=>{root.querySelectorAll('.gl-cats .chip').forEach(x=>x.classList.toggle('on',x===p));list=p.dataset.cat==='All'?all:all.filter(g=>g.cat===p.dataset.cat);render()});
+$('g-prev').onclick=$('lb-p').onclick=()=>show(i-1);$('g-next').onclick=$('lb-n').onclick=()=>show(i+1);
+root.querySelectorAll('.gl-strip .arrow').forEach(a=>a.onclick=()=>show(i+Number(a.dataset.step)));
 $('g-thumbs').onclick=e=>{const b=e.target.closest('button');if(b)show(+b.dataset.k)};
-const lb=$('lb');const openLb=k=>{i=k;$('lb-i').src=list[i].src||'';lb.classList.add('open')};
-$('g-grid').onclick=e=>{const f=e.target.closest('figure');if(f)openLb(+f.dataset.k)};
-$('g-full').onclick=()=>openLb(i);$('lb-x').onclick=()=>lb.classList.remove('open');
-$('lb-p').onclick=()=>openLb((i-1+list.length)%list.length);$('lb-n').onclick=()=>openLb((i+1)%list.length);
-addEventListener('keydown',e=>{if(e.key==='Escape')lb.classList.remove('open');if(!lb.classList.contains('open'))return;if(e.key==='ArrowRight')$('lb-n').click();if(e.key==='ArrowLeft')$('lb-p').click()});
+const open=()=>{lb.classList.add('open');$('lb-i').src=list[i].src};
+$('g-full').onclick=$('g-main').onclick=open;$('lb-x').onclick=()=>lb.classList.remove('open');
+addEventListener('keydown',e=>{if(e.key==='Escape')lb.classList.remove('open');if(e.key==='ArrowRight')show(i+1);if(e.key==='ArrowLeft')show(i-1)});
 render();})();
 </script>

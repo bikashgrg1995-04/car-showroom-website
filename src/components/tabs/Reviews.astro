@@ -1,89 +1,99 @@
 ---
+import Ico from '../Ico.astro';
 import { img } from '../../lib/db';
 const { car, reviews, sort } = Astro.props;
 const n = reviews.length;
 const avg = (k:string) => { const v = reviews.map((r:any)=>r[k]).filter((x:any)=>x!=null); return v.length ? (v.reduce((a:number,b:number)=>a+b,0)/v.length) : null; };
 const overall = avg('rating');
+const samples = reviews.filter((r:any)=>r.is_sample).length;
 const dist = [5,4,3,2,1].map(s => ({ s, c: reviews.filter((r:any)=>r.rating===s).length }));
-const aspects = [['Comfort','comfort'],['Performance','performance'],['Design','design'],['Reliability','reliability'],['Value','value']];
-const Stars = (r:number) => Array.from({length:5},(_,i)=>i<Math.round(r)?'★':'☆');
+const aspects = [['Performance','performance'],['Comfort','comfort'],['Design','design'],['Reliability','reliability'],['Value for Money','value']];
+const stars = (r:number) => Array.from({length:5},(_,i)=>i<Math.round(r)?'f':'');
+const filters = [['all','All Reviews',n],['verified','Verified Owners',reviews.filter((r:any)=>r.verified_owner).length],['photo','With Photos',reviews.filter((r:any)=>r.image_key).length],['5','5★',dist[0].c],['4','4★',dist[1].c],['3','3★',dist[2].c]];
 ---
-<div class="grid" style="gap:22px">
-  <div class="glass pad reveal" style="display:grid;grid-template-columns:200px 1.2fr 1fr;gap:34px;align-items:center" id="rv-over">
-    <div style="text-align:center">
-      <div style="font-size:3.6rem;font-weight:600;line-height:1">{overall ? overall.toFixed(1) : '—'}</div>
-      <div class="stars" style="font-size:1.2rem;margin:8px 0">{overall ? Stars(overall).map(c=><span class={c==='★'?'f':''}>{c}</span>) : null}</div>
-      <div class="muted" style="font-size:.85rem">{n} review{n===1?'':'s'}</div>
-    </div>
-    <div>{dist.map(d => <div class="rrow"><span>{d.s} stars</span><div class="bar"><i style={`width:${n?d.c/n*100:0}%`}></i></div><span>{d.c}</span></div>)}</div>
-    <div>{aspects.map(([l,k]) => { const a = avg(k); return <div class="rrow" style="grid-template-columns:90px 1fr 36px"><span>{l}</span><div class="bar"><i style={`width:${a?a/5*100:0}%`}></i></div><span>{a?a.toFixed(1):'—'}</span></div>; })}</div>
-  </div>
-
-  <div style="display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:center">
-    <div class="pills" id="rf">
-      {[['all','All Reviews'],['5','5 Stars'],['4','4 Stars'],['3','3 Stars'],['photo','With Photos'],['verified','Verified Owners']].map(([k,l],i)=><button class={`pill ${i===0?'on':''}`} data-f={k}>{l}</button>)}
-    </div>
-    <div style="display:flex;gap:12px;align-items:center">
-      <select class="in" style="width:auto" id="rs" aria-label="Sort reviews">
+<div class="rv">
+  <aside class="rv-over box">
+    <h3 class="cx-h">Overall Rating</h3>
+    <div class="score"><b>{overall ? overall.toFixed(1) : '—'}</b><span>/5</span></div>
+    <div class="rstars">{stars(overall || 0).map(c=><i class={c}>★</i>)}</div>
+    <p>Based on {n} approved review{n===1?'':'s'}{samples ? ` (${samples} sample)` : ''}</p>
+    <div class="dist">{dist.map(d => <div><span>{d.s}★</span><u><i style={`width:${n?d.c/n*100:0}%`}></i></u><span>{d.c}</span></div>)}</div>
+    <button type="button" class="cx-btn" id="r-all">Read All Reviews →</button>
+  </aside>
+  <section class="rv-mid box">
+    <div class="rv-bar">
+      <div class="chips" id="rf">{filters.map(([k,l,c],i)=><button type="button" class={`chip ${i===0?'on':''}`} data-f={k}>{l} <small>({c})</small></button>)}</div>
+      <label class="sort">Sort by:<select id="rs" aria-label="Sort reviews">
         <option value="recent" selected={sort==='recent'}>Most Recent</option>
         <option value="high" selected={sort==='high'}>Highest Rated</option>
         <option value="low" selected={sort==='low'}>Lowest Rated</option>
-      </select>
-      <a class="btn red" href="#write">Write a Review</a>
+      </select></label>
     </div>
-  </div>
-
-  <div class="grid" id="rl">
-    {reviews.length === 0 && <p class="glass pad muted">No approved reviews yet. Be the first to share your experience.</p>}
-    {reviews.map((r:any) => (
-      <article class="glass review reveal" data-r={r.rating} data-photo={r.image_key?1:0} data-v={r.verified_owner?1:0}>
-        <div class="top">
-          <div><b>{r.display_name}</b> {r.is_sample ? <span class="sample">Sample</span> : null} {r.verified_owner ? <span class="verified">Verified Owner</span> : null}
-            <div class="muted" style="font-size:.8rem">{r.variant || ''}{r.ownership ? ` · Owned: ${r.ownership}` : ''}</div></div>
-          <div style="text-align:right"><div class="stars">{Stars(r.rating).map(c=><span class={c==='★'?'f':''}>{c}</span>)}</div><div class="muted" style="font-size:.8rem">{String(r.created_at).slice(0,10)}</div></div>
-        </div>
-        <h3 style="margin:14px 0 6px">{r.title}</h3>
-        <p class="muted">{r.body}</p>
-        {r.image_key && <img src={img(r.image_key,600)!} alt="Customer photo" style="margin-top:14px;max-width:260px;border-radius:10px;border:1px solid var(--line)" loading="lazy" />}
-        <div style="margin-top:16px"><button class="btn sm helpful" data-id={r.id}>👍 Helpful (<span>{r.helpful}</span>)</button></div>
-      </article>
-    ))}
-  </div>
-  <div style="text-align:center"><button class="btn" id="more" style="display:none">Load More Reviews</button></div>
-
-  <div class="glass pad reveal" id="write">
-    <span class="eyebrow">Write a Review</span>
-    <form method="post" action="/api/reviews" class="ajax" style="margin-top:18px" enctype="multipart/form-data">
+    <div class="rv-list" id="rl">
+      {n === 0 && <p class="empty">No approved reviews yet. Be the first to share your experience.</p>}
+      {reviews.map((r:any) => (
+        <article data-r={r.rating} data-photo={r.image_key?1:0} data-v={r.verified_owner?1:0}>
+          <div class="face" aria-hidden="true">{String(r.display_name).trim().charAt(0).toUpperCase()}</div>
+          <div class="tx">
+            <p class="who"><b>{r.display_name}</b>{r.verified_owner ? <span class="verified">✓ Verified Owner</span> : null}{r.is_sample ? <span class="sample">Sample</span> : null}</p>
+            <p class="meta">{String(r.created_at).slice(0,10)}{r.ownership ? ` · ${r.ownership}` : ''}{r.variant ? ` · ${r.variant}` : ''}</p>
+            <div class="rstars">{stars(r.rating).map(c=><i class={c}>★</i>)}</div>
+            <p><strong>{r.title}</strong> {r.body}</p>
+            <button type="button" class="helpful" data-id={r.id}><Ico n="thumb" /><span>Helpful (<b>{r.helpful}</b>)</span></button>
+          </div>
+          {r.image_key && <img src={img(r.image_key,600)!} alt="Customer photo" loading="lazy" />}
+        </article>
+      ))}
+      <button type="button" class="cx-btn sm" id="more" hidden>Load More Reviews</button>
+    </div>
+  </section>
+  <aside class="rv-side">
+    <div class="box">
+      <h3 class="cx-h">Rating Breakdown</h3>
+      <div class="aspects">{aspects.map(([l,k]) => { const a = avg(k); return <div><span>{l}</span><u><i style={`width:${a?a/5*100:0}%`}></i></u><b>{a?a.toFixed(1):'—'}</b></div>; })}</div>
+    </div>
+    <div class="box" id="write">
+      <h3 class="cx-h">Write a Review</h3>
+      <div class="pick" data-pick>{[1,2,3,4,5].map(n=><button type="button" data-n={n} aria-label={`${n} stars`}>★</button>)}</div>
+      <textarea id="r-quick" placeholder="Share your experience..." aria-label="Your review" maxlength="2000"></textarea>
+      <button type="button" class="cx-btn red wide" id="r-go">Submit Review →</button>
+    </div>
+  </aside>
+  <dialog id="r-dlg" class="rv-dlg">
+    <form method="post" action="/api/reviews" id="r-form" enctype="multipart/form-data">
+      <button type="button" class="x" id="r-x" aria-label="Close">✕</button>
+      <h3 class="cx-h">Your review of the {car.name}</h3>
       <input type="hidden" name="car" value={car.slug} /><input type="hidden" name="rating" id="rating" value="0" />
-      <div class="field"><label>Your rating</label><div class="starpick" id="sp">{[1,2,3,4,5].map(n=><span data-n={n} role="button" aria-label={`${n} stars`}>★</span>)}</div></div>
-      <div class="grid g2">
-        <div class="field"><label>Display name</label><input name="name" required maxlength="60" /></div>
-        <div class="field"><label>Ownership duration</label><select name="ownership"><option>Less than 6 months</option><option>6–12 months</option><option>1–3 years</option><option>3+ years</option><option>Test drive only</option></select></div>
-      </div>
-      <div class="field"><label>Review title</label><input name="title" required maxlength="120" /></div>
-      <div class="field"><label>Your review</label><textarea name="body" required maxlength="2000"></textarea></div>
-      <div class="field"><label>Photo (optional, JPG/PNG, max 4 MB)</label><input type="file" name="photo" accept="image/jpeg,image/png,image/webp" /></div>
-      <button class="btn red" type="submit">Submit Review →</button>
-      <p class="msg muted" style="margin-top:10px" aria-live="polite"></p>
-      <p class="muted" style="font-size:.75rem;margin-top:6px">Reviews are moderated before they appear.</p>
+      <div class="pick" data-pick>{[1,2,3,4,5].map(n=><button type="button" data-n={n} aria-label={`${n} stars`}>★</button>)}</div>
+      <div class="field"><label>Display name<input name="name" required maxlength="60" /></label></div>
+      <div class="field"><label>Review title<input name="title" required maxlength="120" /></label></div>
+      <div class="field"><label>Your review<textarea name="body" required maxlength="2000"></textarea></label></div>
+      <div class="field"><label>Ownership duration<select name="ownership"><option>Less than 6 months</option><option>6–12 months</option><option>1–3 years</option><option>3+ years</option><option>Test drive only</option></select></label></div>
+      <div class="field"><label>Photo (optional, JPG/PNG, max 4 MB)<input type="file" name="photo" accept="image/jpeg,image/png,image/webp" /></label></div>
+      <button class="cx-btn red wide" type="submit">Send Review →</button>
+      <p class="msg" aria-live="polite"></p>
+      <p class="hint">Reviews are moderated before they appear.</p>
     </form>
-  </div>
+  </dialog>
 </div>
-<style>@media(max-width:1000px){#rv-over{grid-template-columns:1fr !important}}</style>
 <script is:inline>
-(()=>{const PAGE=5;let f='all',shown=PAGE;const list=document.getElementById('rl');const cards=[...list.querySelectorAll('article')];const more=document.getElementById('more');
-function apply(){let vis=0;cards.forEach(c=>{const ok=f==='all'||(f==='photo'&&c.dataset.photo==='1')||(f==='verified'&&c.dataset.v==='1')||c.dataset.r===f;
- const show=ok&&vis<shown;if(ok)vis++;c.style.display=show?'':'none'});
- const total=cards.filter(c=>f==='all'||(f==='photo'&&c.dataset.photo==='1')||(f==='verified'&&c.dataset.v==='1')||c.dataset.r===f).length;more.style.display=total>shown?'':'none'}
-document.getElementById('rf').addEventListener('click',e=>{const b=e.target.closest('.pill');if(!b)return;document.querySelectorAll('#rf .pill').forEach(x=>x.classList.toggle('on',x===b));f=b.dataset.f;shown=PAGE;apply()});
+(()=>{const PAGE=5,$=id=>document.getElementById(id);let f='all',shown=PAGE;const list=$('rl'),cards=[...list.querySelectorAll('article')],more=$('more');
+const match=c=>f==='all'||(f==='photo'&&c.dataset.photo==='1')||(f==='verified'&&c.dataset.v==='1')||c.dataset.r===f;
+function apply(){let v=0;cards.forEach(c=>{const ok=match(c);c.hidden=!(ok&&v<shown);if(ok)v++});more.hidden=v<=shown}
+function filter(k){f=k;shown=PAGE;document.querySelectorAll('#rf .chip').forEach(x=>x.classList.toggle('on',x.dataset.f===k));apply();list.scrollTop=0}
+$('rf').onclick=e=>{const b=e.target.closest('.chip');if(b)filter(b.dataset.f)};
+$('r-all').onclick=()=>{shown=cards.length;f='all';document.querySelectorAll('#rf .chip').forEach(x=>x.classList.toggle('on',x.dataset.f==='all'));apply();list.scrollTo({top:0,behavior:'smooth'});if(innerWidth<1100)list.scrollIntoView({behavior:'smooth'})};
 more.onclick=()=>{shown+=PAGE;apply()};
-document.getElementById('rs').onchange=e=>{const u=new URL(location.href);u.searchParams.set('sort',e.target.value);location.href=u};
+$('rs').onchange=e=>{const u=new URL(location.href);u.searchParams.set('sort',e.target.value);location.href=u};
 list.addEventListener('click',async e=>{const b=e.target.closest('.helpful');if(!b||b.dataset.done)return;b.dataset.done=1;
- const r=await fetch('/api/helpful',{method:'POST',body:new URLSearchParams({id:b.dataset.id})});if(r.ok){const s=b.querySelector('span');s.textContent=+s.textContent+1}});
-const sp=document.getElementById('sp'),rating=document.getElementById('rating');
-sp.addEventListener('click',e=>{const s=e.target.closest('span');if(!s)return;rating.value=s.dataset.n;[...sp.children].forEach((x,i)=>x.classList.toggle('f',i<+s.dataset.n))});
-document.querySelectorAll('form.ajax').forEach(fm=>fm.addEventListener('submit',async e=>{e.preventDefault();const m=fm.querySelector('.msg');
- if(fm.querySelector('#rating')&&rating.value==='0'){m.textContent='Please choose a star rating.';return}
- m.textContent='Sending…';try{const r=await fetch(fm.action,{method:'POST',body:new FormData(fm)});const j=await r.json();m.textContent=j.message||'Done.';if(r.ok)fm.reset()}catch{m.textContent='Network error.'}}));
+ const r=await fetch('/api/helpful',{method:'POST',body:new URLSearchParams({id:b.dataset.id})});if(r.ok){const s=b.querySelector('b');s.textContent=+s.textContent+1}});
+const rating=$('rating'),dlg=$('r-dlg'),form=$('r-form'),msg=form.querySelector('.msg');
+document.querySelectorAll('[data-pick]').forEach(p=>p.onclick=e=>{const b=e.target.closest('button');if(!b)return;rating.value=b.dataset.n;
+ document.querySelectorAll('[data-pick] button').forEach(x=>x.classList.toggle('f',+x.dataset.n<=+b.dataset.n))});
+$('r-go').onclick=()=>{if($('r-quick').value)form.elements.body.value=$('r-quick').value;msg.textContent='';dlg.showModal()};
+$('r-x').onclick=()=>dlg.close();
+form.addEventListener('submit',async e=>{e.preventDefault();if(rating.value==='0'){msg.textContent='Please choose a star rating.';return}
+ msg.textContent='Sending…';try{const r=await fetch(form.action,{method:'POST',body:new FormData(form)});const j=await r.json();msg.textContent=j.message||'Done.';
+ if(r.ok){form.reset();rating.value='0';$('r-quick').value='';document.querySelectorAll('[data-pick] button').forEach(x=>x.classList.remove('f'))}}catch{msg.textContent='Network error.'}});
 apply();})();
 </script>

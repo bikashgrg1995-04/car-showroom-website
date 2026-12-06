@@ -1,49 +1,64 @@
 ---
-import Img from '../Img.astro';
-import { val } from '../../lib/db';
+import Ico from '../Ico.astro';
+import { img, val } from '../../lib/db';
+import { shots, heroPhoto, isBundled } from '../../lib/photos';
 const { car, highlights, gallery } = Astro.props;
-const key = [
-  ['Engine', car.engine],['Power', car.power],['Drivetrain', car.drivetrain],['Efficiency', car.efficiency]
-];
+let photos = shots(car, gallery);
+if (isBundled(car) && !gallery.some((g:any)=>g.image_key)) photos = [photos[3], photos[1], photos[0], photos[2], photos[5], photos[4]];
+const hero = heroPhoto(car);
+if (!photos.length && hero.src) photos = [{ src: hero.src, thumb: hero.src, title: car.name, cat: 'Exterior' }];
+const key = [['engine', car.engine, 'Engine'], ['gauge', car.power, 'Power'], ['axle', car.drivetrain, 'Drivetrain'], ['fuel', car.efficiency, 'Efficiency']];
+const brochure = img(car.brochure_key);
+const video = /^https:\/\//.test(car.video_url || '') ? car.video_url : null;
 ---
-<div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr) 300px;align-items:start" id="ov">
-  <div class="glass pad reveal">
-    <span class="eyebrow">Overview</span>
-    <h2 style="margin:16px 0">{car.intro_title || car.name}</h2>
-    <p class="muted">{car.intro_text || 'Description coming soon.'}</p>
-    <ul style="margin:18px 0;list-style:none;display:grid;gap:10px">
-      {highlights.map((h:any) => <li style="display:flex;gap:10px;align-items:center"><span style="color:var(--red)">●</span>{h.text}</li>)}
-    </ul>
-    <a class="btn" href={`/cars/${car.slug}/features`}>Explore Features →</a>
-  </div>
-  <div class="reveal">
-    <div class="ar169 glass"><Img k={gallery[0]?.image_key || car.hero_key} alt="Featured" w={1200} /></div>
-    {gallery.length > 1 && <div class="thumbs">{gallery.slice(0,6).map((g:any)=><a href={`/cars/${car.slug}/gallery`} style="flex:0 0 120px;height:70px;border-radius:8px;overflow:hidden"><Img k={g.image_key} alt={g.title||''} w={300} /></a>)}</div>}
-  </div>
-  <div class="glass pad reveal">
-    <h3 style="padding-left:12px;border-left:3px solid var(--red);margin-bottom:18px">Key Highlights</h3>
-    <div class="grid" style="grid-template-columns:1fr 1fr;gap:12px">
-      {key.map(([l,v]) => <div class="glass dark" style="padding:16px;text-align:center"><b style="display:block">{val(v)}</b><span class="muted" style="font-size:.75rem">{l}</span></div>)}
+<div class="ov">
+  <section class="ov-text box">
+    <span class="cx-eyebrow">Overview</span>
+    <h2>{car.intro_title || car.name}</h2>
+    <p>{car.intro_text || 'Description coming soon.'}</p>
+    <ul class="checks">{highlights.map((h:any) => <li><i><Ico n="check" /></i>{h.text}</li>)}</ul>
+    <a class="cx-btn" href={`/cars/${car.slug}/features`}>Explore Features →</a>
+  </section>
+  <section class="ov-media" id="media">
+    <div class="shot">
+      {photos[0] ? <img id="m-main" src={photos[0].src} alt={photos[0].title || car.name} /> : <div class="ph">No photo yet</div>}
+      {video && <a class="watch" href={video} target="_blank" rel="noopener noreferrer"><i><Ico n="play" /></i>Watch Video</a>}
     </div>
-  </div>
-  <aside class="glass pad reveal" id="touch">
-    <h3 style="padding-left:12px;border-left:3px solid var(--red)">Get in Touch</h3>
-    <p class="muted" style="font-size:.85rem;margin:8px 0 16px">Book a test drive or request more information.</p>
+    {photos.length > 1 && <div class="strip">
+      <button type="button" class="arrow" data-step="-1" aria-label="Previous photo">‹</button>
+      <div class="reel">{photos.map((p, i) => <button type="button" class={i===0?'on':''} data-src={p.src} data-alt={p.title || car.name} aria-label={p.title || `Photo ${i+1}`}><img src={p.thumb} alt="" loading="lazy" /></button>)}</div>
+      <button type="button" class="arrow" data-step="1" aria-label="Next photo">›</button>
+    </div>}
+  </section>
+  <section class="ov-key">
+    <h3 class="cx-h">Key Highlights</h3>
+    <div class="tiles">{key.map(([icon,v,l]) => <div class="box"><Ico n={icon as string} /><b>{val(v)}</b><span>{l}</span></div>)}</div>
+  </section>
+  <aside class="ov-form box" id="touch">
+    <h3 class="cx-h">Get in Touch</h3>
+    <p>Book a test drive or request more information.</p>
     <form method="post" action="/api/test-drive" class="ajax">
       <input type="hidden" name="car" value={car.slug} />
-      <div class="field"><input name="name" placeholder="Your Name" required /></div>
-      <div class="field"><input name="email" type="email" placeholder="Your Email" /></div>
-      <div class="field"><input name="phone" placeholder="Your Phone" required /></div>
-      <div class="field"><input name="date" type="date" /></div>
-      <button class="btn red block" type="submit">Book Test Drive →</button>
-      <p class="msg muted" style="font-size:.85rem;margin-top:10px" aria-live="polite"></p>
+      <label class="in-ico"><Ico n="user" /><input name="name" placeholder="Your Name" aria-label="Your name" required maxlength="80" /></label>
+      <label class="in-ico"><Ico n="mail" /><input name="email" type="email" placeholder="Your Email" aria-label="Your email" /></label>
+      <label class="in-ico"><Ico n="phone" /><input name="phone" placeholder="Your Phone" aria-label="Your phone" required maxlength="30" /></label>
+      <label class="in-ico"><Ico n="calendar" /><input name="date" type="date" aria-label="Preferred date" /></label>
+      <button class="cx-btn red wide" type="submit">Book Test Drive →</button>
+      <p class="msg" aria-live="polite"></p>
     </form>
+    <div class="or">or</div>
+    {brochure
+      ? <a class="cx-btn wide" href={brochure} target="_blank" rel="noopener"><Ico n="download" />Download Brochure</a>
+      : <a class="cx-btn wide" href={`/contact?car=${car.slug}`}><Ico n="download" />Request Brochure</a>}
   </aside>
 </div>
-<style>@media(max-width:1250px){#ov{grid-template-columns:1fr 1fr !important}}@media(max-width:700px){#ov{grid-template-columns:1fr !important}}</style>
 <script is:inline>
-document.querySelectorAll('form.ajax').forEach(f=>f.addEventListener('submit',async e=>{
+(()=>{document.querySelectorAll('form.ajax').forEach(f=>f.addEventListener('submit',async e=>{
   e.preventDefault();const m=f.querySelector('.msg'),b=f.querySelector('button[type=submit]');b.disabled=true;m.textContent='Sending…';
   try{const r=await fetch(f.action,{method:'POST',body:new FormData(f)});const j=await r.json();m.textContent=j.message||(r.ok?'Sent.':'Something went wrong.');if(r.ok)f.reset();}
   catch{m.textContent='Network error. Please try again.'}b.disabled=false;}));
+const root=document.getElementById('media'),main=document.getElementById('m-main');if(!root||!main)return;
+const th=[...root.querySelectorAll('.reel button')];let i=0;
+const show=n=>{i=(n+th.length)%th.length;main.src=th[i].dataset.src;main.alt=th[i].dataset.alt;th.forEach((t,k)=>t.classList.toggle('on',k===i));const r=th[i].parentElement;r.scrollTo({left:th[i].offsetLeft-r.offsetLeft-r.clientWidth/2+th[i].clientWidth/2,behavior:'smooth'})};
+root.addEventListener('click',e=>{const t=e.target.closest('.reel button');if(t)return show(th.indexOf(t));const a=e.target.closest('.arrow');if(a)show(i+Number(a.dataset.step))});})();
 </script>

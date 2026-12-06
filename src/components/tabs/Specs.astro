@@ -1,41 +1,35 @@
 ---
-import Img from '../Img.astro';
+import Ico from '../Ico.astro';
 import { val, money } from '../../lib/db';
+import { heroPhoto, isBundled } from '../../lib/photos';
 const { car, specs, variants } = Astro.props;
-const groups: [string,string][] = [['engine','Engine & Performance'],['dimensions','Dimensions & Capacity'],['exterior','Exterior Specifications'],['interior','Interior Specifications']];
+const known = ['engine','dimensions','exterior','interior'];
 const by = (g:string) => specs.filter((s:any)=>s.group_name===g);
-const figs = [[car.power,'Max Power'],[car.torque || by('engine').find((s:any)=>s.label==='Maximum torque')?.value,'Max Torque'],[car.engine,'Engine'],[car.drivetrain,'Drivetrain']];
+const extra = [...new Set(specs.map((s:any)=>s.group_name).filter((g:string)=>!known.includes(g)))] as string[];
+const pick = (label: string) => {
+  const t = label.toLowerCase();
+  const map: [RegExp,string][] = [[/length|width|wheelbase/,'size'],[/height|clearance/,'size'],[/seat/,'seat'],[/weight|boot/,'car'],[/fuel/,'fuel'],[/power/,'bolt'],[/speed|accel/,'gauge'],[/drive/,'axle'],[/gear|transmission/,'gears'],[/tyre|wheel|torque/,'gear'],[/climate/,'drop'],[/display|cluster|infotain/,'image'],[/light|door/,'car']];
+  return map.find(([r])=>r.test(t))?.[1] || 'engine';
+};
+const side = isBundled(car) && !car.hero_key ? { src: '/hero/lc-side.webp', cutout: false } : heroPhoto(car);
+const groups = [['engine','Engine & Performance','engine'],['dimensions','Dimensions & Capacity','car'],['exterior','Exterior Specifications','car'],['interior','Interior Specifications','seat'], ...extra.map(g=>[g,g,'grid'])];
 ---
-<div class="grid" style="gap:22px">
-  <div class="glass pad reveal" style="display:grid;grid-template-columns:1.1fr 1fr;gap:28px;align-items:center" id="sp-over">
-    <div>
-      <span class="eyebrow">Specification Overview</span>
-      <h2 style="margin:14px 0 6px">{car.brand_name} {car.name}</h2>
-      <p class="muted">Model year {val(car.year)} · {val(car.fuel)} · {val(car.transmission)}</p>
-      <div class="bigfig" style="margin-top:22px">
-        {figs.map(([v,l]) => <div><b style="font-size:1.5rem">{val(v)}</b><span>{l}</span></div>)}
-      </div>
-    </div>
-    <div class="ar169"><Img k={car.hero_key} alt={`${car.name} profile`} w={900} /></div>
-  </div>
-
-  <div class="grid g2" style="align-items:start">
-    {groups.map(([g,title],i) => (
-      <details class="glass spec-group reveal" open={i < 2 || undefined}>
-        <summary>{title}</summary>
-        <div class="kv">
-          {by(g).length === 0 ? <div style="grid-column:1/-1;text-align:left;color:var(--silver)">No data added yet.</div> :
-            by(g).flatMap((s:any)=>[<div>{s.label}</div>,<div>{val(s.value)}</div>])}
-        </div>
-      </details>
-    ))}
-  </div>
-
-  <div class="glass reveal">
-    <div class="pad" style="padding-bottom:6px"><span class="eyebrow">Available Variants</span></div>
-    {variants.length === 0 ? <p class="muted pad">Variant information not available for this vehicle.</p> :
-    <div class="scroll-x"><table class="tbl"><thead><tr><th>Variant</th><th>Engine</th><th>Transmission</th><th>Drivetrain</th><th>Key differences</th><th>Price</th></tr></thead>
-      <tbody>{variants.map((v:any)=><tr><td><b>{v.name}</b></td><td>{val(v.engine)}</td><td>{val(v.transmission)}</td><td>{val(v.drivetrain)}</td><td class="muted">{val(v.differences)}</td><td>{money(v.price)}</td></tr>)}</tbody></table></div>}
-  </div>
+<div class="sp">
+  {groups.map(([g,title,icon]) => (
+    <section class={`sp-box glass sp-${known.includes(g) ? g : 'extra'}`}>
+      <h2><Ico n={icon} /><span>{title}</span></h2>
+      {by(g).length === 0 ? <p class="none">No data added yet.</p> :
+        <dl>{by(g).map((s:any)=><div><Ico n={pick(s.label)} /><dt>{s.label}</dt><dd>{val(s.value)}</dd></div>)}</dl>}
+    </section>
+  ))}
+  <figure class="sp-side glass">
+    {side.src ? <img src={side.src} alt={`${car.name} side view`} class={side.cutout ? 'cutout' : ''} /> : <div class="ph">No photo yet</div>}
+    <figcaption>{car.name}</figcaption>
+  </figure>
+  <section class="sp-var glass">
+    <h2><Ico n="grid" /><span>Available Variants</span></h2>
+    <div class="scroll"><table><thead><tr><th>Variant</th><th>Engine</th><th>Transmission</th><th>Drivetrain</th><th>Key differences</th><th>Price</th></tr></thead>
+      <tbody>{variants.length === 0 ? <tr><td colspan="6" class="none">Variant data not provided</td></tr> :
+        variants.map((v:any)=><tr><td><b>{v.name}</b></td><td>{val(v.engine)}</td><td>{val(v.transmission)}</td><td>{val(v.drivetrain)}</td><td>{val(v.differences)}</td><td>{money(v.price)}</td></tr>)}</tbody></table></div>
+  </section>
 </div>
-<style>@media(max-width:900px){#sp-over{grid-template-columns:1fr !important}}</style>
