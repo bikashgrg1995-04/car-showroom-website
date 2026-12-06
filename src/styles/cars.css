@@ -211,3 +211,21 @@
 }
 .of-eyebrow{display:inline-block;font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;font-weight:600;padding-left:38px;position:relative}
 .of-eyebrow::before{content:"";position:absolute;left:0;top:50%;width:28px;height:3px;background:var(--red)}
+
+/* ---- Compact, consistent spacing (one container width, one gutter, one gap) ---- */
+.cx{--gutter:clamp(10px,1.6vw,24px);--max:1440px;--edge:max(var(--gutter),calc((100vw - var(--max)) / 2));gap:12px;padding-bottom:0}
+.cx>:not(.cd-hero):not(.cl-hero):not(.of-hero):not(.ab-hero):not(.cd-strip):not(.cl-foot){width:min(var(--max),calc(100% - 2 * var(--gutter)));margin-inline:auto}
+.cd-stage,.cl-stage{max-width:none;padding-inline:var(--edge)}
+.cd-stage{min-height:270px;padding-block:12px 16px}.cd-intro{gap:8px}.cd-intro h1{font-size:clamp(1.8rem,3vw,2.7rem)}
+.is-specs .cd-stage{min-height:170px}
+.cl-stage{min-height:170px}.cl-title h1{font-size:clamp(1.8rem,3vw,2.8rem)}.cl-title{padding-left:16px}
+.cd-strip,.cl-foot{padding-inline:var(--edge);min-height:64px}.cd-strip{gap:26px}.cd-tail{height:64px}
+.cd-panel{padding:10px}.cd-tabs a{padding:10px 22px}.cd-tabs{margin-bottom:8px}
+.cx .box{padding:14px}.cx-h{margin-bottom:10px}
+.ov,.sp,.ft,.gl,.sf,.rv{gap:12px}
+.ov-text h2{font-size:1.35rem}.ft-info h2{font-size:1.5rem}
+.cl-panel{margin-top:-14px;padding:10px;gap:12px}.cl-grid{gap:12px}.cl-card .im{height:170px}.cl-card .act{padding:6px 14px 14px}
+.cl-foot{margin-top:12px}
+.cd-figs{padding:8px;margin-bottom:8px}
+.is-specs .cd-tabs{margin-top:-46px}
+.sp-box{padding:12px 16px}.sp-box dl>div{padding:4px 0}

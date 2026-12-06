@@ -22,3 +22,8 @@
 .ab-cta h2{font-style:italic;margin:0}
 @media(max-width:1000px){.ab-story,.ab-values,.ab-team{grid-template-columns:1fr}.ab-hero>img{width:100%;opacity:.45}}
 @media(max-width:700px){.ab-story,.ab-stats,.ab-values,.ab-team,.ab-cta{margin-left:8px;margin-right:8px}.ab-copy{padding:24px 16px}.ab-stats>div{border:0}}
+
+/* compact */
+.ab{gap:12px}.ab-hero{min-height:250px}.ab-copy{padding:20px var(--edge);padding-right:0;gap:10px}.ab-copy h1{font-size:clamp(2rem,3.6vw,3.2rem)}
+.ab-story .box{padding:20px}.ab-story figure{min-height:240px}.ab-stats{padding:12px}.ab-values .box{padding:18px 12px}
+.ab-values,.ab-team{gap:16px}.ab-cta{padding:22px 24px}.ab-story,.ab-stats,.ab-values,.ab-team,.ab-cta{margin-inline:auto}

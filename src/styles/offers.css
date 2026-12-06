@@ -33,3 +33,10 @@
 .of-dlg .tag{display:inline-block}
 @media(max-width:1250px){.of-grid{grid-template-columns:1fr 1fr}.of-perks{grid-template-columns:1fr 1fr}}
 @media(max-width:700px){.of-grid{grid-template-columns:1fr}.of-hero>img{width:100%;opacity:.45}.of-card .ofin{max-width:100%}.of-card>img{opacity:.35}.of-perks{margin:0 8px;grid-template-columns:1fr}.of-grid,.of-head,.of-banner{margin-left:8px;margin-right:8px}.of-copy{padding:28px 16px}}
+
+/* compact */
+.of-hero{min-height:250px}.of-copy{padding:24px var(--edge);padding-right:0;gap:10px}.of-copy h1{font-size:clamp(2rem,3.4vw,3rem)}
+.of-perks .box{padding:12px 16px}.of-perks .ico{width:28px;height:28px}
+.of-head{margin-top:0;gap:12px}.of-head h2{margin:4px 0}
+.of-card{min-height:250px}.of-card .ofin{padding:18px;gap:6px}.of-banner{min-height:150px;padding:20px 24px}
+.of-perks,.of-head,.of-grid,.of-banner{margin-inline:auto}
