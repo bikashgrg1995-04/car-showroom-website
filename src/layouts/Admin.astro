@@ -8,7 +8,7 @@ const content = !!user && can(user, 'content');
 const groups = user && !user.must_change ? [
   ...(content ? [
   ['Overview', [['Dashboard', '/admin', 'home'], ['Enquiries', '/admin/enquiries', 'enquiries'], ['Reviews', '/admin/reviews', 'reviews']]],
-  ['Website data', [['Contact page', '/admin/contact', 'contact'], ['Cars', '/admin/data/cars', 'cars'], ['Features & hotspots', '/admin/features', 'features'], ['Specifications', '/admin/data/specs', 'specs'], ['Highlights', '/admin/data/highlights', 'highlights'], ['Variants', '/admin/data/variants', 'variants'], ['Gallery', '/admin/data/gallery', 'gallery'], ['Safety features', '/admin/data/safety', 'safety'], ['Safety rating', '/admin/data/rating', 'rating'], ['Offers', '/admin/data/offers', 'offers'], ['Brands', '/admin/data/brands', 'brands']]]] : []),
+  ['Website data', [['Contact page', '/admin/contact', 'contact'], ['About page', '/admin/about', 'about'], ['Team members', '/admin/data/team', 'team'], ['Cars', '/admin/data/cars', 'cars'], ['Features & hotspots', '/admin/features', 'features'], ['Specifications', '/admin/data/specs', 'specs'], ['Highlights', '/admin/data/highlights', 'highlights'], ['Variants', '/admin/data/variants', 'variants'], ['Gallery', '/admin/data/gallery', 'gallery'], ['Safety features', '/admin/data/safety', 'safety'], ['Safety rating', '/admin/data/rating', 'rating'], ['Offers', '/admin/data/offers', 'offers'], ['Brands', '/admin/data/brands', 'brands']]]] : []),
   ['Manage', [...(can(user, 'settings') ? [['Showroom settings', '/admin/settings', 'settings']] : []), ...(can(user, 'users') ? [['Users', '/admin/users', 'users']] : []), ['Change password', '/admin/password', 'password']]],
 ] as [string, string[][]][] : [];
 ---

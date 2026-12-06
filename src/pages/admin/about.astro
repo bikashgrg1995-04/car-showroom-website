@@ -1,0 +1,63 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import { DB, getSettings } from '../../lib/db';
+import { guard } from '../../lib/auth';
+import { ABOUT_DEFAULTS, MAX_STATS, MAX_VALUES, readStats, readValues } from '../../lib/about';
+import { SAFE_FILE } from '../../lib/entities';
+const user = await guard(Astro);
+if (user instanceof Response) return user;
+let s = await getSettings(), error = '';
+let stats = readStats(s.about_stats), values = readValues(s.about_values);
+if (Astro.request.method === 'POST') {
+  const f = await Astro.request.formData();
+  const get = (k: string, max = 200) => String(f.get(k) ?? '').trim().slice(0, max);
+  const v: Record<string, string> = {
+    about_headline: get('about_headline', 120), about_intro: get('about_intro', 400), about_story_title: get('about_story_title', 120),
+    about_text: get('about_text', 2000), about_photo: get('about_photo', 300), about_values_title: get('about_values_title', 100),
+    about_values_intro: get('about_values_intro', 300), about_team_intro: get('about_team_intro', 300),
+  };
+  stats = Array.from({ length: MAX_STATS }, (_, i) => ({ value: get(`sv${i}`, 20), label: get(`sl${i}`, 40) })).filter((x) => x.value || x.label);
+  values = Array.from({ length: MAX_VALUES }, (_, i) => ({ title: get(`vt${i}`, 40), text: get(`vx${i}`, 120) })).filter((x) => x.title || x.text);
+  if (v.about_photo && (!SAFE_FILE.test(v.about_photo) || v.about_photo.includes('..'))) error = 'Story photo: use an uploaded file key or an https:// link.';
+  else if (stats.some((x) => !x.value || !x.label)) error = 'Each number needs both a value and a label.';
+  else if (values.some((x) => !x.title)) error = 'Each value needs a title.';
+  if (!error) {
+    v.about_stats = JSON.stringify(stats); v.about_values = JSON.stringify(values);
+    await DB().batch(Object.entries(v).map(([k, x]) => DB().prepare('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').bind(k, x)));
+    return Astro.redirect('/admin/about?ok=1', 303);
+  }
+  s = { ...s, ...v };
+}
+const t = (k: keyof typeof ABOUT_DEFAULTS) => s[k] ?? ABOUT_DEFAULTS[k];
+const sRows = Array.from({ length: MAX_STATS }, (_, i) => stats[i] ?? { value: '', label: '' });
+const vRows = Array.from({ length: MAX_VALUES }, (_, i) => values[i] ?? { title: '', text: '' });
+---
+<Admin title="About page" user={user} active="about">
+  {Astro.url.searchParams.get('ok') && <div class="notice">Saved. The About page shows the change right away.</div>}
+  {error && <div class="notice bad" role="alert">{error}</div>}
+  <p class="actions" style="margin-bottom:14px"><a class="btn sm" href="/about" target="_blank">View About page ↗</a><a class="btn sm" href="/admin/data/team">Edit team members</a></p>
+  <form method="post">
+    <div class="box"><h3>Top of the page</h3>
+      <div class="field"><label for="about_headline">Line under “About Us”</label><input id="about_headline" name="about_headline" maxlength="120" value={t('about_headline')} /></div>
+      <div class="field"><label for="about_intro">Short introduction</label><textarea id="about_intro" name="about_intro" maxlength="400">{t('about_intro')}</textarea></div>
+    </div>
+    <div class="box"><h3>Our story</h3>
+      <div class="field"><label for="about_story_title">Heading</label><input id="about_story_title" name="about_story_title" maxlength="120" value={t('about_story_title')} /></div>
+      <div class="field"><label for="about_text">Story (a blank line starts a new paragraph)</label><textarea id="about_text" name="about_text" maxlength="2000" style="min-height:160px">{t('about_text')}</textarea></div>
+      <div class="field"><label for="about_photo">Photo of the showroom (optional)</label><input id="about_photo" name="about_photo" maxlength="300" placeholder="Uploaded file key or https:// link" value={s.about_photo ?? ''} /></div>
+    </div>
+    <div class="box"><h3>Numbers (optional)</h3>
+      {sRows.map((r, i) => <div class="fields two"><div class="field"><label for={`sv${i}`}>Number {i + 1}</label><input id={`sv${i}`} name={`sv${i}`} maxlength="20" placeholder="e.g. 15+" value={r.value} /></div><div class="field"><label for={`sl${i}`}>Label {i + 1}</label><input id={`sl${i}`} name={`sl${i}`} maxlength="40" placeholder="e.g. Years of service" value={r.label} /></div></div>)}
+      <small class="muted">Only enter figures you can prove. The strip is hidden when all boxes are empty.</small>
+    </div>
+    <div class="box"><h3>Our values</h3>
+      <div class="fields two"><div class="field"><label for="about_values_title">Heading</label><input id="about_values_title" name="about_values_title" maxlength="100" value={t('about_values_title')} /></div><div class="field"><label for="about_values_intro">Text</label><input id="about_values_intro" name="about_values_intro" maxlength="300" value={t('about_values_intro')} /></div></div>
+      {vRows.map((r, i) => <div class="fields two"><div class="field"><label for={`vt${i}`}>Value {i + 1}</label><input id={`vt${i}`} name={`vt${i}`} maxlength="40" value={r.title} /></div><div class="field"><label for={`vx${i}`}>Description {i + 1}</label><input id={`vx${i}`} name={`vx${i}`} maxlength="120" value={r.text} /></div></div>)}
+    </div>
+    <div class="box"><h3>Team</h3>
+      <div class="field"><label for="about_team_intro">Text next to the team photos</label><input id="about_team_intro" name="about_team_intro" maxlength="300" value={t('about_team_intro')} /></div>
+      <small class="muted">Add people under “Team members”. The team section is hidden until you add someone.</small>
+    </div>
+    <button class="btn red">Save About page</button>
+  </form>
+</Admin>

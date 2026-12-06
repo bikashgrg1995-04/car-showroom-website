@@ -1,10 +1,52 @@
 ---
 import Base from '../layouts/Base.astro';
-import { getSettings } from '../lib/db';
+import Ico from '../components/Ico.astro';
+import { all, img, getSettings } from '../lib/db';
+import { ABOUT_DEFAULTS, readStats, readValues } from '../lib/about';
+import '../styles/cars.css';
+import '../styles/about.css';
 const s = await getSettings();
+const site = s.site_name || 'Our Showroom';
+const t = (k: keyof typeof ABOUT_DEFAULTS) => s[k] ?? ABOUT_DEFAULTS[k];
+const stats = readStats(s.about_stats), values = readValues(s.about_values);
+const team = await all('SELECT * FROM team ORDER BY sort, id');
+const paras = t('about_text').split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean);
+const story = img(s.about_photo, 1200) ?? '/hero/lc-detail.webp';
+const icons = ['shield', 'user', 'bolt', 'drop'];
 ---
-<Base title="About" active="about">
-  <section class="wrap sec"><span class="eyebrow">About</span><h2 style="margin:12px 0 22px">{s.site_name || 'Our Showroom'}</h2>
-    <div class="glass pad" style="max-width:820px"><p class="muted" style="white-space:pre-line">{s.about_text || 'Tell your story here. Set the "about_text" value in the settings table.'}</p></div>
-  </section>
+<Base title="About" active="about" description={t('about_intro')}>
+  <div class="cx ab">
+    <section class="ab-hero">
+      <img src="/hero/cars-hero.webp" alt="" />
+      <div class="ab-copy">
+        <nav class="cx-crumbs" aria-label="Breadcrumb"><a href="/">Home</a><i>›</i><span>About Us</span></nav>
+        <h1>About <em>Us</em></h1>
+        <p class="lead">{t('about_headline')}</p>
+        <p>{t('about_intro')}</p>
+        <a class="cx-btn red" href="/cars">Explore Our Cars →</a>
+      </div>
+    </section>
+    <section class="ab-story">
+      <div class="box">
+        <span class="of-eyebrow">Our Story</span>
+        <h2>{t('about_story_title')}</h2>
+        {paras.map((p) => <p>{p}</p>)}
+        <a class="cx-btn" href="/contact">Get in Touch →</a>
+      </div>
+      <figure><img src={story} alt={`${site} showroom`} loading="lazy" /></figure>
+    </section>
+    {stats.length > 0 && <div class="ab-stats box">{stats.map((x) => <div><b>{x.value}</b><span>{x.label}</span></div>)}</div>}
+    <section class="ab-values">
+      <div><span class="of-eyebrow">Our Values</span><h2>{t('about_values_title')}</h2><p>{t('about_values_intro')}</p></div>
+      <div class="cards">{values.map((v, i) => <div class="box"><Ico n={icons[i % icons.length]} /><b>{v.title}</b><span>{v.text}</span></div>)}</div>
+    </section>
+    {team.length > 0 && <section class="ab-team">
+      <div><span class="of-eyebrow">Our Team</span><h2>Meet Our Experts</h2><p>{t('about_team_intro')}</p><a class="cx-btn red" href="/contact">Contact the Team →</a></div>
+      <div class="people">{team.map((m: any) => <figure>{m.photo_key ? <img src={img(m.photo_key, 500)!} alt={m.name} loading="lazy" /> : <span class="face" aria-hidden="true">{String(m.name).trim().charAt(0).toUpperCase()}</span>}<figcaption><b>{m.name}</b>{m.role && <small>{m.role}</small>}</figcaption></figure>)}</div>
+    </section>}
+    <section class="ab-cta">
+      <h2>Experience the {site} Difference</h2><p>Visit our showroom today and discover what drives us forward.</p>
+      <a class="cx-btn red" href="/book-test-drive">Book a Test Drive →</a>
+    </section>
+  </div>
 </Base>
