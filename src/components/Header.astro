@@ -14,7 +14,9 @@ const links = [['Home','/','home'],['Cars','/cars','cars'],['Compare','/compare'
     </nav>
     <form class="search" action="/cars" method="get" role="search">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
-      <input name="q" placeholder="Search cars..." aria-label="Search cars" />
+      <input name="q" placeholder="Search cars..." aria-label="Search cars" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sg-list" aria-autocomplete="list" />
+      <button type="button" class="sg-x" aria-label="Clear search" hidden>×</button>
+      <div class="sg" id="sg-list" role="listbox" hidden></div>
     </form>
     <button type="button" class="theme" role="switch" aria-checked="true" aria-label="Dark mode" title="Light / Dark">
       <span class="knob" aria-hidden="true"></span>
@@ -25,3 +27,40 @@ const links = [['Home','/','home'],['Cars','/cars','cars'],['Compare','/compare'
     <button class="burger" aria-label="Menu">☰</button>
   </div>
 </header>
+
+<script is:inline>
+(()=>{
+  const f=document.querySelector('.hdr .search'); if(!f) return;
+  const inp=f.querySelector('input'), box=f.querySelector('.sg'), x=f.querySelector('.sg-x');
+  let items=[], cur=-1, t, seq=0;
+  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const close=()=>{box.hidden=true;inp.setAttribute('aria-expanded','false');cur=-1;};
+  const open=()=>{box.hidden=false;inp.setAttribute('aria-expanded','true');};
+  const mark=()=>{items.forEach((a,i)=>{a.classList.toggle('on',i===cur);a.setAttribute('aria-selected',i===cur)});if(items[cur])items[cur].scrollIntoView({block:'nearest'});};
+  function draw(q,list){
+    const q2=esc(q);
+    let h='<div class="sg-h">Vehicles</div>';
+    if(!list.length) h='<div class="sg-none">No cars found for <b>“'+q2+'”</b><span>Try a model, brand or body type.</span></div>';
+    else h+=list.map(r=>'<a role="option" class="sg-i" href="'+esc(r.href)+'"><span class="sg-p">'+(r.photo?'<img src="'+esc(r.photo)+'" alt="" loading="lazy">':'')+'</span><span class="sg-t"><b>'+esc(r.name)+'</b><small>'+esc([r.brand,r.category].filter(Boolean).join(' · '))+'</small></span>'+(r.price?'<span class="sg-m">'+esc(r.price)+'</span>':'')+'</a>').join('')+'<a role="option" class="sg-all" href="/cars?q='+encodeURIComponent(q)+'">See all results for “'+q2+'” <span>→</span></a>';
+    box.innerHTML=h; items=[...box.querySelectorAll('a')]; cur=-1; open();
+  }
+  async function go(){
+    const q=inp.value.trim(); x.hidden=!inp.value;
+    if(!q){close();box.innerHTML='';return;}
+    const n=++seq;
+    try{const r=await fetch('/api/search?q='+encodeURIComponent(q)); const d=await r.json(); if(n===seq&&inp.value.trim()===q) draw(q,d.results||[]);}catch(e){}
+  }
+  inp.addEventListener('input',()=>{clearTimeout(t);t=setTimeout(go,160);if(!inp.value.trim()){seq++;close();x.hidden=!inp.value;}});
+  inp.addEventListener('focus',()=>{if(inp.value.trim()&&box.innerHTML)open();});
+  inp.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){close();return;}
+    if(box.hidden||!items.length) return;
+    if(e.key==='ArrowDown'){e.preventDefault();cur=(cur+1)%items.length;mark();}
+    else if(e.key==='ArrowUp'){e.preventDefault();cur=(cur-1+items.length)%items.length;mark();}
+    else if(e.key==='Enter'&&cur>=0){e.preventDefault();location.href=items[cur].href;}
+  });
+  f.addEventListener('submit',e=>{if(!inp.value.trim())e.preventDefault();});
+  x.addEventListener('click',()=>{inp.value='';seq++;close();x.hidden=true;inp.focus();});
+  document.addEventListener('click',e=>{if(!f.contains(e.target))close();});
+})();
+</script>
