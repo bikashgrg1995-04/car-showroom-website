@@ -283,3 +283,11 @@ table.tbl{width:100%;border-collapse:collapse;font-size:.9rem}
   body:not(.home) .filters{top:12px}
 }
 .pg{display:block}
+/* Smaller text and design scale on desktop pages (not Home) */
+@media (min-width:1024px) and (min-height:600px){
+  body:not(.home) .hdr,body:not(.home) .pg,body:not(.home) .ftr{zoom:.88}
+}
+@media (min-width:1024px) and (min-height:600px){
+  body:not(.home) .cx{--max:1640px}
+  body:not(.home) .wrap{max-width:1640px}
+}
