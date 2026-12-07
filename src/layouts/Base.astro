@@ -24,7 +24,7 @@ const site = s.site_name || 'Your Showroom';
 </head>
 <body data-open-booking={openBooking ? '' : undefined} class={active === 'home' ? 'home' : bodyClass}>
   <Header site={site} active={active} logo={s.logo_key} />
-  <slot />
+  <main class="pg"><slot /></main>
   <Footer site={site} tagline={s.tagline} />
   <BookingModal site={site} settings={s} />
   <script is:inline>

@@ -266,3 +266,20 @@ table.tbl{width:100%;border-collapse:collapse;font-size:.9rem}
 @media (max-width:1380px){.search{width:170px}.nav a{padding:10px 13px}.hdr .wrap{gap:18px}}
 @media (max-width:1100px){.theme{--h:36px;margin-left:auto}.burger{margin-left:0;flex:0 0 44px}.nav.open{background:var(--bg);z-index:60}}
 @media (max-width:640px){.brand{font-size:.9rem;padding-right:0;border:0}.brand span{max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+
+/* App-shell: header and footer stay in place on desktop, only the content area scrolls. */
+@media (min-width:1024px) and (min-height:600px){
+  html:has(body:not(.home)){font-size:15px}
+  body:not(.home){height:100dvh;overflow:hidden;display:flex;flex-direction:column;min-height:0}
+  body:not(.home) .hdr{position:relative;flex:none}
+  body:not(.home) .hdr .wrap{height:64px}
+  body:not(.home) .pg{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;scroll-behavior:smooth;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent;overscroll-behavior:contain}
+  body:not(.home) .ftr{flex:none;margin-top:0}
+  body:not(.home) .ftr .wrap{padding-top:6px;padding-bottom:6px;gap:16px;flex-wrap:nowrap}
+  body:not(.home) .ftr-brand strong{font-size:1rem}
+  body:not(.home) .ftr nav{font-size:.82rem}
+  body:not(.home) .ftr-social a{width:28px;height:28px}
+  body:not(.home) .ftr .ftr-legal{padding-top:3px;padding-bottom:4px;font-size:.7rem}
+  body:not(.home) .filters{top:12px}
+}
+.pg{display:block}
