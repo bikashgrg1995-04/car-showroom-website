@@ -265,3 +265,7 @@
   .cl .cl-list{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
   .cl .cl-main .pager{flex:none}
 }
+.cl-main .pager{padding:4px 0}
+.cl-main .pager button{color:var(--fg);border-color:var(--line);background:var(--glass-strong)}
+.cl-main .pager button:disabled{opacity:.4}
+.cl-main .pager button.on{background:var(--red);border-color:var(--red);color:#fff}
