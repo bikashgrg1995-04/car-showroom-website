@@ -46,7 +46,6 @@ const bundled = !cars.some((c:any)=>c.slug==='land-cruiser-300' && c.hero_key);
           </fieldset>}
           <fieldset><legend>Fuel Type</legend>{fuels.map(c=><label><Ico n="fuel" />{c}<input type="checkbox" data-f="fuel" value={c} /></label>)}</fieldset>
         </div>
-        <button type="button" class="cx-btn red-line wide" id="applyf">Apply Filters →</button>
       </aside>
       <section class="cl-main">
         <div class="cl-bar">
@@ -86,7 +85,6 @@ const bundled = !cars.some((c:any)=>c.slug==='land-cruiser-300' && c.hero_key);
   $('reset').onclick=()=>{boxes.forEach(i=>i.checked=false);if(pmin){pmin.value=pmin.min;pmax.value=pmax.max}$('sort').value='pop';apply()};
   const tog=on=>{$('filters').classList.toggle('open',on);$('toggle').setAttribute('aria-expanded',String(on))};
   $('toggle').onclick=()=>tog(!$('filters').classList.contains('open'));
-  $('applyf').onclick=()=>{apply();if(innerWidth<900){tog(false);grid.scrollIntoView({behavior:'smooth'})}};
   let saved=[];try{saved=JSON.parse(localStorage.getItem('favs'))||[]}catch(e){}
   cards.forEach(c=>{const b=c.querySelector('.fav'),s=c.dataset.slug;b.setAttribute('aria-pressed',String(saved.includes(s)));
    b.onclick=()=>{saved=saved.includes(s)?saved.filter(x=>x!==s):[...saved,s];b.setAttribute('aria-pressed',String(saved.includes(s)));try{localStorage.setItem('favs',JSON.stringify(saved))}catch(e){}}});
