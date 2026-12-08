@@ -317,5 +317,5 @@ html:active-view-transition *{backdrop-filter:none!important;-webkit-backdrop-fi
 dialog .blobfx{position:absolute;inset:0;z-index:-1;border-radius:inherit;overflow:hidden;pointer-events:none}
 dialog.blobing{background:transparent!important;border-color:transparent!important;box-shadow:none!important;animation:none!important}
 dialog.blobing>*:not(.blobfx){opacity:0;transform:scale(.97) translateY(-10px)}
-dialog.blobshow{animation:none!important}
+dialog.blobok,dialog.blobshow{animation:none!important}
 dialog.blobshow>*:not(.blobfx){transition:opacity .35s ease,transform .7s cubic-bezier(.09,.52,.25,1)}
