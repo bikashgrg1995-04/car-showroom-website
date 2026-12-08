@@ -23,14 +23,14 @@
     const mk=c=>{const l=document.createElement('i');l.style.cssText='position:absolute;inset:0;background:'+c+';clip-path:'+(reverse?TO:FROM);box.appendChild(l);return l};
     const a=mk(css(mix(red,bgA,.92))), b=mk(css(bgA));
     d.prepend(box); d.classList.add('blobing'); d.classList.remove('blobshow');
-    const opt={duration:430,easing:'cubic-bezier(.7,0,.25,1)',fill:'both',direction:reverse?'reverse':'normal'};
-    const aa=a.animate([{clipPath:FROM},{clipPath:TO}],{...opt,delay:reverse?110:0});
-    const ab=b.animate([{clipPath:FROM},{clipPath:TO}],{...opt,delay:reverse?0:110});
+    const opt={duration:780,easing:'cubic-bezier(.65,0,.2,1)',fill:'both',direction:reverse?'reverse':'normal'};
+    const aa=a.animate([{clipPath:FROM},{clipPath:TO}],{...opt,delay:reverse?180:0});
+    const ab=b.animate([{clipPath:FROM},{clipPath:TO}],{...opt,delay:reverse?0:180});
     states.set(d,{anims:[aa,ab],box});
     (reverse?aa:ab).finished.then(()=>{
       if(states.get(d)?.box!==box) return;
       box.remove();states.delete(d);
-      if(!reverse){d.style.backgroundColor=css(bgA);d.classList.remove('blobing');d.classList.add('blobshow');setTimeout(()=>d.classList.remove('blobshow'),700)}
+      if(!reverse){d.style.backgroundColor=css(bgA);d.classList.remove('blobing');d.classList.add('blobshow');setTimeout(()=>d.classList.remove('blobshow'),900)}
       else{d.classList.remove('blobing','blobshow');d.style.backgroundColor='';delete d.dataset.blobBg;done()}
     }).catch(()=>{});
   }
