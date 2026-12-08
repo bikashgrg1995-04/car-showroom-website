@@ -312,3 +312,10 @@ html[data-dir="left"]::view-transition-new(site-pg){animation-name:kx-show-l}
 @keyframes kx-hide-l{0%{transform:perspective(1000px) translateZ(0);opacity:1}40%{transform:perspective(1000px) translate(40%,0) scale(.8) rotateY(-20deg)}100%{transform:perspective(1000px) translateZ(-200px);opacity:.25}}
 html:active-view-transition *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 @media (prefers-reduced-motion:reduce){@view-transition{navigation:none}}
+
+/* popup blob-reveal (see /modal-blob.js) */
+dialog .blobfx{position:absolute;inset:0;z-index:-1;border-radius:inherit;overflow:hidden;pointer-events:none}
+dialog.blobing{background:transparent!important;border-color:transparent!important;box-shadow:none!important;animation:none!important}
+dialog.blobing>*:not(.blobfx){opacity:0;transform:scale(.97) translateY(-10px)}
+dialog.blobshow{animation:none!important}
+dialog.blobshow>*:not(.blobfx){transition:opacity .35s ease,transform .7s cubic-bezier(.09,.52,.25,1)}
