@@ -51,7 +51,7 @@ const stats = car ? [
   [I.engine, ...pair(car.engine, 'Engine')], [I.bolt, val(car.power), 'Power'],
   [I.gear, ...pair(car.transmission || car.drivetrain, car.transmission ? 'Transmission' : 'Drivetrain')], [I.fuel, val(car.efficiency), 'Efficiency'],
 ] : [];
-const tools = [['rotate', 'Rotate', I.rotate], ['zoom', 'Zoom', I.zoom], ['spots', 'Hotspots', I.target], ['full', 'Fullscreen', I.full], ['reset', 'Reset', I.reset]];
+const tools = [['spots', 'Hotspots', I.target], ['full', 'Fullscreen', I.full], ['reset', 'Reset', I.reset]];
 // Full screen shows a cut-out of the car without background; an R2 hero image is used as it is.
 const fullPhoto = img(car?.hero_key) || (bundled ? '/hero/car-full.webp' : null);
 const sidePhoto = bundled ? '/hero/diagram.webp' : img(car?.card_key || car?.hero_key);
@@ -183,7 +183,7 @@ const strip = [
 
     let zoom = 1, x = 0, y = 0;
     const MAX = 5, pointers = new Map();
-    const btn = (k) => stage.querySelector(`[data-tool="${k}"]`);
+    const btn = (k) => stage.querySelector(`[data-tool="${k}"]`) || document.createElement('button');
     const isFull = () => document.fullscreenElement === stage;
     const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
     const apply = () => {
