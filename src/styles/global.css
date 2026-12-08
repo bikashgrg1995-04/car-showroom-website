@@ -298,16 +298,17 @@ table.tbl{width:100%;border-collapse:collapse;font-size:.9rem}
 .ftr{view-transition-name:site-ftr}
 .pg{view-transition-name:site-pg}
 /* Kontext context-shift: the old page tilts back and away, the new one swings in from the side */
-::view-transition-group(site-pg){overflow:clip;animation-duration:.75s}
+::view-transition-group(site-pg){animation-duration:.55s}
 ::view-transition-image-pair(site-pg){isolation:auto}
-::view-transition-old(site-pg),::view-transition-new(site-pg){mix-blend-mode:normal;animation-duration:.75s;animation-timing-function:ease;animation-fill-mode:both;transform-origin:50% 50%}
+::view-transition-old(site-pg),::view-transition-new(site-pg){mix-blend-mode:normal;animation-duration:.55s;animation-timing-function:cubic-bezier(.4,0,.2,1);will-change:transform,opacity;backface-visibility:hidden;animation-fill-mode:both;transform-origin:50% 50%}
 ::view-transition-old(site-pg){animation-name:kx-hide-r;z-index:1}
 ::view-transition-new(site-pg){animation-name:kx-show-r;z-index:2}
 html[data-dir="left"]::view-transition-old(site-pg){animation-name:kx-hide-l}
 html[data-dir="left"]::view-transition-new(site-pg){animation-name:kx-show-l}
 ::view-transition-group(site-hdr),::view-transition-group(site-ftr){animation-duration:0s}
 @keyframes kx-show-r{0%{transform:perspective(1000px) translateZ(-200px)}40%{transform:perspective(1000px) translate(40%,0) scale(.8) rotateY(-20deg)}100%{transform:perspective(1000px) translateZ(0)}}
-@keyframes kx-hide-r{0%{transform:perspective(1000px) translateZ(0);filter:brightness(1)}40%{transform:perspective(1000px) translate(-40%,0) scale(.8) rotateY(20deg)}100%{transform:perspective(1000px) translateZ(-200px);filter:brightness(.3)}}
+@keyframes kx-hide-r{0%{transform:perspective(1000px) translateZ(0);opacity:1}40%{transform:perspective(1000px) translate(-40%,0) scale(.8) rotateY(20deg)}100%{transform:perspective(1000px) translateZ(-200px);opacity:.25}}
 @keyframes kx-show-l{0%{transform:perspective(1000px) translateZ(-200px)}40%{transform:perspective(1000px) translate(-40%,0) scale(.8) rotateY(20deg)}100%{transform:perspective(1000px) translateZ(0)}}
-@keyframes kx-hide-l{0%{transform:perspective(1000px) translateZ(0);filter:brightness(1)}40%{transform:perspective(1000px) translate(40%,0) scale(.8) rotateY(-20deg)}100%{transform:perspective(1000px) translateZ(-200px);filter:brightness(.3)}}
+@keyframes kx-hide-l{0%{transform:perspective(1000px) translateZ(0);opacity:1}40%{transform:perspective(1000px) translate(40%,0) scale(.8) rotateY(-20deg)}100%{transform:perspective(1000px) translateZ(-200px);opacity:.25}}
+html:active-view-transition *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 @media (prefers-reduced-motion:reduce){@view-transition{navigation:none}}
