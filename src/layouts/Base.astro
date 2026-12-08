@@ -28,6 +28,16 @@ const site = s.site_name || 'Your Showroom';
   <Footer site={site} tagline={s.tagline} />
   <BookingModal site={site} settings={s} />
   <script is:inline>
+    // direction for the page-switch transition: later nav item -> slides from the right, earlier -> from the left
+    addEventListener('pagereveal',()=>{try{
+      const order=['/','/cars','/compare','/offers','/about','/contact'],p=location.pathname;
+      const i=Math.max(0,order.findIndex((x,k)=>k?p===x||p.startsWith(x+'/'):p==='/'));
+      const prev=parseInt(sessionStorage.getItem('navIdx')??'-1');
+      document.documentElement.dataset.dir=prev>=0&&i<prev?'left':'right';
+      sessionStorage.setItem('navIdx',String(i));
+    }catch(e){}});
+  </script>
+  <script is:inline>
     const sw=document.querySelector('.theme');
     sw?.setAttribute('aria-checked',String(document.documentElement.dataset.theme==='dark'));
     sw?.addEventListener('click',()=>{

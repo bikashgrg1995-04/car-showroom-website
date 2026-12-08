@@ -297,9 +297,17 @@ table.tbl{width:100%;border-collapse:collapse;font-size:.9rem}
 .hdr{view-transition-name:site-hdr}
 .ftr{view-transition-name:site-ftr}
 .pg{view-transition-name:site-pg}
-::view-transition-old(site-pg){animation:pgOut .18s ease both}
-::view-transition-new(site-pg){animation:pgIn .32s cubic-bezier(.2,.7,.2,1) both}
+/* Kontext context-shift: the old page tilts back and away, the new one swings in from the side */
+::view-transition-group(site-pg){overflow:clip;animation-duration:.75s}
+::view-transition-image-pair(site-pg){isolation:auto}
+::view-transition-old(site-pg),::view-transition-new(site-pg){mix-blend-mode:normal;animation-duration:.75s;animation-timing-function:ease;animation-fill-mode:both;transform-origin:50% 50%}
+::view-transition-old(site-pg){animation-name:kx-hide-r;z-index:1}
+::view-transition-new(site-pg){animation-name:kx-show-r;z-index:2}
+html[data-dir="left"]::view-transition-old(site-pg){animation-name:kx-hide-l}
+html[data-dir="left"]::view-transition-new(site-pg){animation-name:kx-show-l}
 ::view-transition-group(site-hdr),::view-transition-group(site-ftr){animation-duration:0s}
-@keyframes pgOut{to{opacity:0;transform:translateY(-6px)}}
-@keyframes pgIn{from{opacity:0;transform:translateY(10px)}}
+@keyframes kx-show-r{0%{transform:perspective(1000px) translateZ(-200px)}40%{transform:perspective(1000px) translate(40%,0) scale(.8) rotateY(-20deg)}100%{transform:perspective(1000px) translateZ(0)}}
+@keyframes kx-hide-r{0%{transform:perspective(1000px) translateZ(0);filter:brightness(1)}40%{transform:perspective(1000px) translate(-40%,0) scale(.8) rotateY(20deg)}100%{transform:perspective(1000px) translateZ(-200px);filter:brightness(.3)}}
+@keyframes kx-show-l{0%{transform:perspective(1000px) translateZ(-200px)}40%{transform:perspective(1000px) translate(-40%,0) scale(.8) rotateY(20deg)}100%{transform:perspective(1000px) translateZ(0)}}
+@keyframes kx-hide-l{0%{transform:perspective(1000px) translateZ(0);filter:brightness(1)}40%{transform:perspective(1000px) translate(40%,0) scale(.8) rotateY(-20deg)}100%{transform:perspective(1000px) translateZ(-200px);filter:brightness(.3)}}
 @media (prefers-reduced-motion:reduce){@view-transition{navigation:none}}
