@@ -90,3 +90,41 @@ a.c-card:hover{transform:translateY(-4px);border-color:var(--red)}
 .contact~.ftr .script{font-size:1.05rem}
 .contact~.ftr nav{font-size:.8rem}
 .contact~.ftr .ftr-social a{width:30px;height:30px}
+/* Desktop shell: whole contact page fits one screen, no scrolling */
+@media (min-width:1024px) and (min-height:600px){
+  .contact{height:100%;display:flex;flex-direction:column}
+  .contact .c-hero{height:130px;flex:none}
+  .contact .c-hero h1{font-size:2rem;margin:2px 0}
+  .contact .c-hero p{margin-bottom:8px;font-size:.84rem}
+  .contact .c-hero .c-wrap{padding-bottom:30px}
+  .contact>.c-wrap{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:10px;padding-bottom:10px}
+  .contact .c-cards{grid-column:1/-1;margin-top:-22px}
+  .contact .c-message{margin:0;min-height:0;grid-template-columns:1fr}
+  .contact .c-photo{display:none}
+  .contact .c-form{padding:14px 18px;display:flex;flex-direction:column;justify-content:center}
+  .contact .c-form h2{font-size:1.15rem;margin:2px 0 8px}
+  .contact .c-in{min-height:36px;margin-bottom:6px}
+  .contact .c-in textarea{height:70px;min-height:70px;resize:none}
+  .contact .c-bottom{margin:0;min-height:0;grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}
+  .contact .c-bottom.solo{grid-template-rows:minmax(0,1fr)}
+  .contact .c-map{min-height:0}.contact .c-map iframe{min-height:0}
+  .contact .c-faq{padding:10px 14px}.contact .c-faq .c-kicker{margin-bottom:6px}
+  .contact .c-faq summary{padding:5px 12px;font-size:.78rem}
+  .contact .c-faq details p{padding:0 12px 6px;font-size:.74rem}
+}
+@media (min-width:1024px) and (min-height:600px){
+  .contact .c-hero{height:150px}
+  .contact .c-hero .btn{display:none}
+  .contact .c-hero .c-wrap{padding-bottom:34px}
+  .contact .c-form form{display:flex;flex-direction:column;flex:1;min-height:0}
+  .contact .c-form{justify-content:flex-start}
+  .contact .c-in.area{flex:1;min-height:70px}
+  .contact .c-in.area textarea{height:100%;min-height:0}
+  .contact .c-in.area svg{margin-top:11px}
+}
+@media (min-width:1024px) and (min-height:600px){
+  .contact .c-in.area{flex:none;height:130px}
+  .contact .c-form{justify-content:center}
+  .contact .c-form form{flex:none}
+  .contact .c-form .btn{margin-top:4px}
+}

@@ -237,3 +237,17 @@
 .cl-main .pager button.on{background:var(--red);border-color:var(--red);color:#fff}
 .cl-main .pager button:disabled{opacity:.35;cursor:default}
 .cl-main .pager[hidden]{display:none}
+/* Desktop shell: Cars filter stays put (no scroll), only the car grid scrolls */
+@media (min-width:1024px) and (min-height:600px){
+  .cx.cl{height:100%;padding-bottom:12px;gap:0}
+  .cl .cl-stage{height:112px;min-height:0}
+  .cl .cl-title h1{font-size:1.7rem}.cl .cl-title p{display:none}
+  .cl .cl-panel{flex:1;min-height:0;margin-top:10px;margin-bottom:0;align-items:stretch;overflow:hidden}
+  .cl .cl-filters{align-self:stretch;padding:12px 14px;gap:4px;min-height:0}
+  .cl .cl-filters header{margin-bottom:0}
+  .cl .cl-fields fieldset{padding:6px 0}
+  .cl .cl-fields legend{padding-bottom:3px}
+  .cl .cl-fields label{padding:3px 0}
+  .cl .cl-filters .wide{margin-top:auto;height:36px}
+  .cl .cl-main{overflow-y:auto;min-height:0;padding-right:4px;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
+}
