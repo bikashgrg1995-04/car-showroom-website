@@ -291,3 +291,15 @@ table.tbl{width:100%;border-collapse:collapse;font-size:.9rem}
   body:not(.home) .cx{--max:1640px}
   body:not(.home) .wrap{max-width:1640px}
 }
+
+/* Smooth page switching (cross-document view transitions; header and footer stay put) */
+@view-transition{navigation:auto}
+.hdr{view-transition-name:site-hdr}
+.ftr{view-transition-name:site-ftr}
+.pg{view-transition-name:site-pg}
+::view-transition-old(site-pg){animation:pgOut .18s ease both}
+::view-transition-new(site-pg){animation:pgIn .32s cubic-bezier(.2,.7,.2,1) both}
+::view-transition-group(site-hdr),::view-transition-group(site-ftr){animation-duration:0s}
+@keyframes pgOut{to{opacity:0;transform:translateY(-6px)}}
+@keyframes pgIn{from{opacity:0;transform:translateY(10px)}}
+@media (prefers-reduced-motion:reduce){@view-transition{navigation:none}}
