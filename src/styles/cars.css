@@ -229,3 +229,11 @@
 .cd-figs{padding:8px;margin-bottom:8px}
 .is-specs .cd-tabs{margin-top:-46px}
 .sp-box{padding:12px 16px}.sp-box dl>div{padding:4px 0}
+/* Floating pagination: sits in front of the car grid, never covers the last row */
+.cl-main{position:relative}
+.cl-main .pager{position:sticky;bottom:14px;z-index:5;width:max-content;margin:14px auto 2px;padding:6px;gap:6px;border-radius:999px;background:var(--surface);border:1px solid var(--line-strong);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.cl-main .pager button{width:32px;height:32px;border-radius:50%;border:1px solid transparent;background:none;color:var(--fg);cursor:pointer}
+.cl-main .pager button:hover:not(:disabled){border-color:var(--line-strong)}
+.cl-main .pager button.on{background:var(--red);border-color:var(--red);color:#fff}
+.cl-main .pager button:disabled{opacity:.35;cursor:default}
+.cl-main .pager[hidden]{display:none}

@@ -20,7 +20,7 @@ const hi = prices.length ? Math.ceil(Math.max(...prices)/1000)*1000 : 0;
 const s = await getSettings();
 const site = s.site_name || 'Your Showroom';
 const bundled = !cars.some((c:any)=>c.slug==='land-cruiser-300' && c.hero_key);
-const promo = cars.length ? cardPhoto(cars[cars.length-1], 500) : null;
+
 ---
 <Base title="Cars" active="cars" bodyClass="onescreen">
   <div class="cx cl">
@@ -56,13 +56,9 @@ const promo = cars.length ? cardPhoto(cars[cars.length-1], 500) : null;
         </div>
         <p class="sr" id="count" aria-live="polite">{cars.length} vehicles</p>
         <div class="cl-grid" id="cars">{cars.map((c:any,i:number)=><CarCard car={c} order={i} />)}</div>
+        <nav class="pager" id="pager" aria-label="Pages"></nav>
         <p class="empty" id="none" hidden={cars.length>0}>No vehicles match your search. <a href="/cars">Show all cars</a></p>
       </section>
-    </div>
-    <div class="cl-foot">
-      <div class="cd-mark"><strong>{site}</strong>{s.tagline && <em>{s.tagline}</em>}</div>
-      <nav class="pager" id="pager" aria-label="Pages"></nav>
-      <a class="cl-promo" href="/book-test-drive">{promo && <img src={promo} alt="" loading="lazy" />}<span><b>Experience the future with {site}</b>Book your test drive today.</span><i>›</i></a>
     </div>
   </div>
   <script is:inline>
