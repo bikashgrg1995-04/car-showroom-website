@@ -97,8 +97,8 @@
   .head h3{font-size:max(13px,calc(var(--u)*20));margin-top:calc(var(--u)*4)}.head p{font-size:max(10px,calc(var(--u)*13.5))}
   .vs{font-size:calc(var(--u)*46)}
   .cm-table h4{font-size:max(12px,calc(var(--u)*18));padding:calc(var(--u)*6) calc(var(--u)*14)}
-  /* six rows show; the rest scroll */
-  .rows{flex:0 0 auto;height:calc(var(--u)*174)}
+  /* nine rows show; the rest scroll */
+  .rows{flex:0 0 auto;height:calc(var(--u)*261)}
   .row>div{height:calc(var(--u)*29);padding:0 calc(var(--u)*8);font-size:max(10.5px,calc(var(--u)*15));overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
   .row>.label{gap:calc(var(--u)*20);padding-left:calc(var(--u)*14)}
   .cmp .row .label svg{width:calc(var(--u)*19);height:calc(var(--u)*19)}

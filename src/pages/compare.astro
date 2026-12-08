@@ -38,7 +38,7 @@ const rows: [string, string, (c: any) => string][] = [
   ['info', 'Torque', (c) => val(c.torque)], ['info', 'Drivetrain', (c) => val(c.drivetrain)], ['info', 'Fuel', (c) => val(c.fuel)],
   ['info', 'Category', (c) => val(c.category)], ['info', 'Year', (c) => val(c.year)],
 ];
-const perks = [['gem', 'Premium Quality', 'World-class reliability'], ['shield', 'Advanced Safety', 'Drive with confidence'], ['chip', 'Smart Technology', 'Stay connected'], ['leaf', 'Better Tomorrow', 'Greener mobility']];
+
 const slots = Math.max(2, picked.length);
 ---
 <Base title="Compare" active="compare">
@@ -97,9 +97,6 @@ const slots = Math.max(2, picked.length);
       </div>
     </section>
 
-    <ul class="cm-perks glass cm-wrap">
-      {perks.map(([icon, title, text]) => <li><svg viewBox="0 0 24 24"><path d={icons[icon]} /></svg><span><b>{title}</b><small>{text}</small></span></li>)}
-    </ul>
 
     <section class="cm-cta">
       <div class="cm-wrap">
