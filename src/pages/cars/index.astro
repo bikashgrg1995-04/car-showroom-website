@@ -55,9 +55,9 @@ const bundled = !cars.some((c:any)=>c.slug==='land-cruiser-300' && c.hero_key);
           <label class="sort"><Ico n="sort" />Sort by:<select id="sort" aria-label="Sort"><option value="pop">Popularity</option><option value="lo">Price: Low to High</option><option value="hi">Price: High to Low</option></select></label>
         </div>
         <p class="sr" id="count" aria-live="polite">{cars.length} vehicles</p>
-        <div class="cl-grid" id="cars">{cars.map((c:any,i:number)=><CarCard car={c} order={i} />)}</div>
+        <div class="cl-list glass"><div class="cl-grid" id="cars">{cars.map((c:any,i:number)=><CarCard car={c} order={i} />)}</div>
+        <p class="empty" id="none" hidden={cars.length>0}>No vehicles match your search. <a href="/cars">Show all cars</a></p></div>
         <nav class="pager" id="pager" aria-label="Pages"></nav>
-        <p class="empty" id="none" hidden={cars.length>0}>No vehicles match your search. <a href="/cars">Show all cars</a></p>
       </section>
     </div>
   </div>
