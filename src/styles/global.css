@@ -319,3 +319,9 @@ dialog.blobing{background:transparent!important;border-color:transparent!importa
 dialog.blobing>*:not(.blobfx){opacity:0;transform:scale(.97) translateY(-10px)}
 dialog.blobok,dialog.blobshow{animation:none!important}
 dialog.blobshow>*:not(.blobfx){transition:opacity .35s ease,transform .7s cubic-bezier(.09,.52,.25,1)}
+
+/* Popups: same smaller scale as the pages */
+@media (min-width:1024px) and (min-height:600px){
+  dialog.bk,dialog.of-dlg,dialog.rv-dlg{zoom:.85}
+  dialog.bk{width:min(1180px,calc(100vw/.85*.94));height:min(720px,calc(100vh/.85*.92))}
+}
