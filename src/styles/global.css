@@ -322,6 +322,6 @@ dialog.blobshow>*:not(.blobfx){transition:opacity .35s ease,transform .7s cubic-
 
 /* Popups: same smaller scale as the pages */
 @media (min-width:1024px) and (min-height:600px){
-  dialog.bk,dialog.of-dlg,dialog.rv-dlg{zoom:.85}
-  dialog.bk{width:min(1180px,calc(100vw/.85*.94));height:min(720px,calc(100vh/.85*.92))}
+  dialog.bk,dialog.of-dlg,dialog.rv-dlg{zoom:.72}
+  dialog.bk{width:min(1180px,calc(100vw/.72*.92));height:min(720px,calc(100vh/.72*.9))}
 }
