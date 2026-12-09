@@ -23,7 +23,7 @@
 html{scroll-behavior:smooth;background:var(--bg)}
 body{font-family:var(--font);background:var(--bg);color:var(--fg);line-height:1.5;min-height:100vh;
   background-image:radial-gradient(ellipse at 20% 0%,rgba(75,75,75,.35),transparent 55%),radial-gradient(ellipse at 100% 60%,rgba(75,75,75,.18),transparent 50%);
-  background-attachment:fixed}
+  }
 a{color:inherit;text-decoration:none}
 img{max-width:100%;display:block}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -321,4 +321,11 @@ dialog.blobok{animation:none!important}
 @media (min-width:1024px) and (min-height:600px){
   dialog.bk,dialog.of-dlg,dialog.rv-dlg{zoom:.72}
   dialog.bk{width:min(1180px,calc(100vw/.72*.92));height:min(720px,calc(100vh/.72*.9))}
+}
+
+/* Performance: no live blur on big panels in the app-shell pages (blur on scrolling areas is the main cause of jank) */
+@media (min-width:1024px) and (min-height:600px){
+  body:not(.home) .glass,body:not(.home) .hdr,body:not(.home) .nav,body:not(.home) .search,body:not(.home) .pill,body:not(.home) .cl-list,body:not(.home) .cl-bar *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+  body:not(.home) .glass{background:var(--surface)}
+  body:not(.home) .pg{contain:paint}
 }

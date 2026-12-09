@@ -1,11 +1,11 @@
 ---
 import Ico from './Ico.astro';
-import { all } from '../lib/db';
+import { cached, all } from '../lib/db';
 import { cardPhoto } from '../lib/photos';
 import { hourLines } from '../lib/contact';
 import '../styles/booking.css';
 const { site, settings } = Astro.props;
-const rows = await all(`SELECT c.slug,c.name,c.tagline,c.year,c.card_key,c.hero_key FROM cars c WHERE c.published=1 ORDER BY c.featured DESC, c.id`);
+const rows = await cached('booking-cars', 20000, () => all(`SELECT c.slug,c.name,c.tagline,c.year,c.card_key,c.hero_key FROM cars c WHERE c.published=1 ORDER BY c.featured DESC, c.id`));
 const cars = rows.map((c: any) => ({ slug: c.slug, name: c.name, tagline: c.tagline || (c.year ? String(c.year) : ''), photo: cardPhoto(c, 500), cutout: !(c.card_key || c.hero_key) }));
 const hours = hourLines(settings.hours);
 const notes = (settings.booking_notes ?? 'Test drive bookings are subject to vehicle availability.\nPlease arrive 10–15 minutes before your scheduled time.\nBring your valid driving licence for the test drive.').split(/\n+/).map((x: string) => x.trim()).filter(Boolean);
